@@ -13,7 +13,10 @@ import {
   getPage,
   importNotebook,
   listNotebooks,
+  markStarter,
   putNotebook,
+  resetSync,
+  untouchedStarter,
   writeChanges,
   type AssetRecord
 } from '$lib/storage/db';
@@ -156,6 +159,25 @@ describe('outbox', () => {
     const after = await db.getAll('outbox');
     expect(after.every((e) => e.op === 'delete')).toBe(true);
     expect(after).toHaveLength(2);
+  });
+
+  it('leaves an untouched starter notebook out of the first sync of an account', async () => {
+    const starter = newNotebook('paper', 'My notes', SETUP);
+    await importNotebook(starter, []);
+    await markStarter(starter.id);
+    const kept = newNotebook('paper', 'Written in', SETUP);
+    await importNotebook(kept, [await pageRecord(kept.pages[0].id, kept.id, [stroke(0)])]);
+    await resetSync('u1');
+    expect(await untouchedStarter()).toBe(starter.id);
+    const keys = (await (await database()).getAll('outbox')).map((e) => e.key);
+    expect(keys).not.toContain(`notebook:${starter.id}`);
+    expect(keys).toContain(`notebook:${kept.id}`);
+
+    // written in, it is a notebook like any other
+    await writeChanges({ notebook: { ...starter, updatedAt: starter.createdAt + 1 }, pages: [await pageRecord(starter.pages[0].id, starter.id, [stroke(1)])], deleted: [] });
+    expect(await untouchedStarter()).toBeNull();
+    await resetSync('u2');
+    expect((await (await database()).getAll('outbox')).map((e) => e.key)).toContain(`notebook:${starter.id}`);
   });
 
   it('puts a library from before the sync in the outbox when the storage is upgraded', async () => {

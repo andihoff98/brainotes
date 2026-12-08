@@ -10,7 +10,9 @@ import {
   getPages,
   importNotebook,
   listNotebooks,
+  markStarter,
   putNotebook,
+  untouchedStarter,
   type AssetRecord
 } from '$lib/storage/db';
 import { PageLoader } from '$lib/storage/loader';
@@ -192,6 +194,43 @@ async function takeRemote(id: string) {
   updateRow();
 }
 
+// a new device made its starter before the account's notebooks came in. while
+// nothing was written in it, it goes and the newest of them opens in its place
+async function dropStarter() {
+  const id = await untouchedStarter();
+  if (!id) return;
+  const others = get(library).filter((n) => n.id !== id);
+  if (others.length === 0) return;
+  if (session?.doc.notebook.id === id) {
+    const current = session;
+    const notebook = current.doc.notebook;
+    // ink or a new name that is not stored yet
+    if (notebook.updatedAt !== notebook.createdAt || current.saver.pending) return;
+    session = null;
+    current.loader.close();
+    current.saver.close();
+    await current.saver.settled();
+    try {
+      await deleteNotebook(id);
+    } finally {
+      unlockNotebook(id);
+    }
+    await refresh();
+    const next = get(library)[0];
+    if (next && !(await openStored(next.id, true))) return;
+    hide();
+    return;
+  }
+  // open in another tab, that tab drops it itself
+  if (!(await lockNotebook(id))) return;
+  try {
+    await deleteNotebook(id);
+  } finally {
+    unlockNotebook(id);
+  }
+  await refresh();
+}
+
 function tellConflicts(list: Conflict[]) {
   for (const conflict of list) {
     const open = session?.doc.notebook.id === conflict.notebookId ? session.doc : null;
@@ -309,7 +348,11 @@ export function startLibrary(first: string | null = null): () => void {
   window.addEventListener('pagehide', flush);
 
   const stopSync = startSync({
-    libraryChanged: () => void run(refresh),
+    libraryChanged: () =>
+      void run(async () => {
+        await refresh();
+        await dropStarter();
+      }),
     arrived: (id) => {
       if (session?.doc.notebook.id === id) void run(() => takeRemote(id));
     },
@@ -325,6 +368,7 @@ export function startLibrary(first: string | null = null): () => void {
         await openStored(first);
       } else if (all.length === 0 && last === null) {
         const notebook = await create('paper', 'My notes');
+        await markStarter(notebook.id);
         await lockNotebook(notebook.id);
         start(notebook, true);
         activeTool.set('pen');

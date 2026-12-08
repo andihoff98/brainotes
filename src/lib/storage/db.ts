@@ -245,15 +245,45 @@ export async function deleteAsset(id: string) {
 }
 
 // a fresh account gets the whole library of this browser, the old sync state goes
+// an untouched starter stays here, the account may have notebooks already
 export async function resetSync(userId: string) {
   const db = await database();
   const tx = db.transaction(['notebooks', 'pages', 'assets', 'outbox', 'remote', 'meta', 'inbox'], 'readwrite');
+  const starter = await tx.objectStore('meta').get('starter');
   await tx.objectStore('remote').clear();
   await tx.objectStore('meta').clear();
   await tx.objectStore('inbox').clear();
   await queueAll(tx);
   void tx.objectStore('meta').put(userId, 'userId');
+  if (typeof starter === 'string') {
+    void tx.objectStore('meta').put(starter, 'starter');
+    if (await untouched(tx, starter)) void tx.objectStore('outbox').delete(syncKey('notebook', starter));
+  }
   await tx.done;
+}
+
+// the notebook the very first launch made, so there is something to write in
+export async function markStarter(id: string) {
+  await (await database()).put('meta', id, 'starter');
+}
+
+// nothing written, renamed or added since it was made
+async function untouched(tx: IDBPTransaction<Schema, StoreName[], 'readonly' | 'readwrite' | 'versionchange'>, id: string): Promise<boolean> {
+  const notebook = await tx.objectStore('notebooks').get(id);
+  if (!notebook || notebook.updatedAt !== notebook.createdAt || notebook.pages.length !== 1) return false;
+  const pages = await tx.objectStore('pages').index('notebookId').count(id);
+  const assets = await tx.objectStore('assets').index('notebookId').count(id);
+  return pages === 0 && assets === 0;
+}
+
+// the starter's id while it is still untouched
+export async function untouchedStarter(): Promise<string | null> {
+  const db = await database();
+  const tx = db.transaction(['notebooks', 'pages', 'assets', 'meta']);
+  const id = await tx.objectStore('meta').get('starter');
+  const result = typeof id === 'string' && (await untouched(tx, id)) ? id : null;
+  await tx.done;
+  return result;
 }
 
 export async function listAssets(notebookId: string): Promise<AssetRecord[]> {
