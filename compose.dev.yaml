@@ -2,7 +2,9 @@
 # - http://localhost:8080 is the built app, with the sync server under the same address
 # - http://localhost:8090 is the sync server alone. pnpm dev passes /api and /_/ on to it,
 #   so for pnpm dev starting only this one is enough: up --build pocketbase
-# - the dashboard is at /_/ (admin@brainotes.test / brainotes-dev), accounts are made there
+# - the dashboard is at /_/ (admin@brainotes.test / brainotes-dev)
+# - alice@brainotes.test and bob@brainotes.test are there from the start, password
+#   brainotes-dev. pnpm dev signs in as alice by itself, ?as=bob as bob, ?as=none not at all
 name: brainotes-dev
 
 services:
@@ -23,6 +25,9 @@ services:
     environment:
       PB_ADMIN_EMAIL: admin@brainotes.test
       PB_ADMIN_PASSWORD: brainotes-dev
+      # accounts for testing, see src/lib/sync/dev-login.ts
+      PB_DEV_ACCOUNTS: alice bob
+      PB_DEV_PASSWORD: brainotes-dev
     volumes:
       # edited hooks reload by themselves, a new migration needs a restart
       - ./pocketbase/pb_migrations:/pb/pb_migrations

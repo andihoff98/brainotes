@@ -49,9 +49,20 @@ pnpm dev
 - `pnpm dev` passes `/api/` and `/_/` on to the sync server at `http://127.0.0.1:8090`, so
   the app finds the server under its own address. `pnpm preview` does the same. If the
   server runs somewhere else, start the app with `SYNC_DEV_SERVER=http://host:port pnpm dev`.
-- Make an account in the dashboard at `http://localhost:5173/_/`. Sign in there as
-  `admin@brainotes.test` with the password `brainotes-dev`. Then sign in with the new
-  account in the app, in Preferences, Account.
+- The dev server starts with two accounts, `alice@brainotes.test` and
+  `bob@brainotes.test`, both with the password `brainotes-dev`. The entrypoint creates
+  them because `compose.dev.yaml` sets `PB_DEV_ACCOUNTS`. Production sets no such thing.
+- `pnpm dev` signs in by itself: a tab that is not signed in signs in as alice.
+  - `?as=bob` in the address signs in as bob, for a second account.
+  - `?as=none` stays signed out, for trying the sign in or a new device.
+  - A tab that is signed in already keeps its account, because signing in as another one
+    would send this browser's notebooks to it. Sign out first, then reload with `?as=...`.
+  - The code is in `src/lib/sync/dev-login.ts` and loads only under `import.meta.env.DEV`,
+    so `pnpm build` leaves it out.
+- To try two devices on one account, open `http://localhost:5173` in a normal window and
+  in a private one. To try two accounts, use the private one with `?as=bob`.
+- The dashboard is at `http://localhost:5173/_/`. Sign in there as `admin@brainotes.test`
+  with the password `brainotes-dev`.
 
 To check the app as it is deployed, start both containers:
 
@@ -74,8 +85,8 @@ Notes:
 - The data stays in the volume `brainotes-dev_pb_dev_data` between runs.
   `docker compose -f compose.dev.yaml down --volumes` starts it over.
 
-To try two devices, open the app in a normal window and in a private one, and sign in
-to the same account in both.
+On 8080 nothing signs in by itself, because it is a production build. Sign in there as
+alice or bob by hand.
 
 ## Tests against the real server
 

@@ -246,7 +246,10 @@ export function startSync(given: SyncHooks): () => void {
     channel = new BroadcastChannel(LOCK);
     channel.onmessage = (e) => onMessage(e.data as Message);
   }
-  void checkSyncServer();
+  void checkSyncServer().then((available) => {
+    // pnpm dev signs in with a dev account by itself, builds never have this
+    if (import.meta.env.DEV && available && !get(syncConfig).auth) void import('./dev-login').then((m) => m.devSignIn());
+  });
   // another tab's account changes show here too, while that tab syncs
   const offConfig = syncSetup.subscribe((c) => {
     if (leader) return;
