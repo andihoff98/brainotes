@@ -46,6 +46,11 @@ pnpm dev
 ```
 
 - Open `http://localhost:5173`. The app reloads on every change.
+- Other devices on the network reach it too, at the Network address `pnpm dev` prints,
+  for example a tablet with a pen. Over plain http on such an address the browser does
+  not count the page as secure. So there is no service worker, no clipboard reading and
+  no Web Locks, which means every tab of that device syncs on its own. That is fine for
+  trying the pen, but use `localhost` or https for anything about tabs or offline.
 - `pnpm dev` passes `/api/` and `/_/` on to the sync server at `http://127.0.0.1:8090`, so
   the app finds the server under its own address. `pnpm preview` does the same. If the
   server runs somewhere else, start the app with `SYNC_DEV_SERVER=http://host:port pnpm dev`.

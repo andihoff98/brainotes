@@ -46,6 +46,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 600
   },
   server: {
+    // other devices on the network, a tablet with a pen above all, reach pnpm dev too
+    host: true,
     watch: {
       // pdfs and notebooks people keep next to the checkout must not trigger reloads
       ignored: ['**/*.pdf', '**/*.png', '**/*.jpg', '**/*.brainotes']
@@ -53,6 +55,7 @@ export default defineConfig({
     proxy: syncProxy
   },
   preview: {
+    host: true,
     proxy: syncProxy
   },
   test: {
