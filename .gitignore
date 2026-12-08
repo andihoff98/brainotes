@@ -9,3 +9,7 @@ static/pdfjs/
 *.local
 *.log
 *.tgz
+# a local sync server: its data and the binary
+pocketbase/pb_data/
+pocketbase/pocketbase
+pocketbase/pocketbase.exe
