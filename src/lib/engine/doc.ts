@@ -33,7 +33,9 @@ export type DocChange =
   // the files open in the reference panel
   | { type: 'refs' }
   // the items of a page came in from storage, nothing was changed
-  | { type: 'loaded'; pageId: string; box: Box };
+  | { type: 'loaded'; pageId: string; box: Box }
+  // another device changed the notebook, it is stored already: pages, names, anything
+  | { type: 'remote' };
 
 // page sizes in points, like a pdf
 export const PAGE_POINTS: Record<PageSize, { w: number; h: number }> = {
@@ -179,7 +181,7 @@ export class Doc {
   }
 
   private emit(change: DocChange) {
-    if (change.type !== 'loaded') this.notebook.updatedAt = Date.now();
+    if (change.type !== 'loaded' && change.type !== 'remote') this.notebook.updatedAt = Date.now();
     for (const fn of this.listeners) fn(change);
   }
 
@@ -310,6 +312,35 @@ export class Doc {
     if (tex) this.notebook.tex = tex;
     else delete this.notebook.tex;
     this.emit({ type: 'tex' });
+  }
+
+  // the notebook as the sync stored it. items holds the pages that changed, pages in
+  // keep have ink here that is newer still and stay as they are
+  takeRemote(next: Notebook, items: Record<string, Item[]>, keep: Set<string> = new Set()) {
+    const notebook = this.notebook;
+    notebook.name = next.name;
+    notebook.refs = next.refs;
+    notebook.updatedAt = next.updatedAt;
+    if (next.tex) notebook.tex = next.tex;
+    else delete notebook.tex;
+    notebook.pages = next.pages;
+    const ids = new Set(next.pages.map((p) => p.id));
+    for (const [id, page] of this.pages) {
+      if (ids.has(id)) continue;
+      this.pages.delete(id);
+      this.unordered.delete(page);
+    }
+    for (const meta of next.pages) {
+      const page = this.pages.get(meta.id);
+      const list = items[meta.id];
+      if (list && !keep.has(meta.id)) {
+        if (page) this.unordered.delete(page);
+        this.pages.set(meta.id, newPageData(meta, list));
+      } else if (page) {
+        page.meta = meta;
+      }
+    }
+    this.emit({ type: 'remote' });
   }
 
   setRefs(refs: string[]) {

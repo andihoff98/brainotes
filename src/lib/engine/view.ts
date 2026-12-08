@@ -768,7 +768,7 @@ export class CanvasView {
       // its pictures are on the paper layer
       this.bgDirty = this.inkDirty = this.hlDirty = true;
       this.requestFrame();
-    } else if (change.type === 'pages') {
+    } else if (change.type === 'pages' || change.type === 'remote') {
       this.scene++;
       this.relayout();
       this.redrawAll();

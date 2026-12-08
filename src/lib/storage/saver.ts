@@ -95,6 +95,11 @@ export class Saver {
     return { notebook, pages, deleted: [...this.stored].filter((id) => !current.has(id)) };
   }
 
+  // pages with ink that is not written yet
+  get dirtyPages(): Set<string> {
+    return new Set([...this.dirty, ...this.writing]);
+  }
+
   close() {
     this.closed = true;
     this.stop();
@@ -108,6 +113,12 @@ export class Saver {
     } else if (change.type === 'loaded') {
       // a page that got ink before it arrived can be written now
       if (!this.dirty.has(change.pageId)) return;
+    } else if (change.type === 'remote') {
+      // stored by the sync already, only ink drawn since still has to go
+      const ids = this.doc.notebook.pages.map((p) => p.id);
+      this.stored = new Set(ids);
+      for (const id of this.dirty) if (!this.stored.has(id)) this.dirty.delete(id);
+      return;
     } else {
       this.notebookDirty = true;
     }

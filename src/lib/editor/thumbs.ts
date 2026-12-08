@@ -123,6 +123,14 @@ export class Thumbs {
   };
 
   private onChange = (change: DocChange) => {
+    if (change.type === 'remote') {
+      for (const thumb of this.byId.values()) {
+        thumb.stale = true;
+        thumb.job = null;
+      }
+      this.schedule(0);
+      return;
+    }
     if (change.type !== 'items' && change.type !== 'paper' && change.type !== 'loaded') return;
     const thumb = this.byId.get(change.pageId);
     if (!thumb) return;

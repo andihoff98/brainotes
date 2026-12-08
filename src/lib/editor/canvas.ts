@@ -160,6 +160,16 @@ function onDocChange(change: DocChange) {
   } else if (change.type === 'pages') {
     syncPages();
     syncPage();
+  } else if (change.type === 'remote') {
+    // undo steps would bring back items of the version before
+    select?.clear();
+    history?.clear();
+    notebookName.set(doc?.notebook.name ?? '');
+    notebookTex.set(doc?.notebook.tex ?? '');
+    keepPdfs(pdfsOf(doc?.notebook));
+    syncPages();
+    syncPage();
+    syncCount();
   } else {
     syncPage();
   }

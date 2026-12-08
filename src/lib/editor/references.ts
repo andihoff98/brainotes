@@ -250,6 +250,11 @@ async function sweep(id: string) {
 
 notebookId.subscribe((id) => void loadRefs(id));
 
+// the sync brought a new list of files for the open notebook
+export function reloadRefs() {
+  void loadRefs(openDoc()?.notebook.id ?? '');
+}
+
 // the snip tool cuts from the side panel, so that comes up in the study workspace
 activeTool.subscribe((tool) => {
   if (tool !== 'snip' || !openDoc()) return;

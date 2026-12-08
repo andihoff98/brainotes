@@ -116,6 +116,34 @@ describe('saver', () => {
     await saver.settled();
   }
 
+  it('takes a notebook changed by the sync without writing it again', async () => {
+    const { doc, ids } = await storedDoc(2);
+    const saver = new Saver(doc);
+    doc.addItems(ids[1], [stroke(1, 1)]);
+    const changes: string[] = [];
+    doc.on((c) => changes.push(c.type));
+
+    // another device renamed it, wrote on the first page and added a third
+    const next = structuredClone(doc.notebook);
+    next.name = 'From the other device';
+    next.updatedAt = 1;
+    next.pages.push(newPageMeta('paper', SETUP));
+    const first = [stroke(2, 2), stroke(3, 3)];
+    doc.takeRemote(next, { [ids[0]]: first, [ids[1]]: [] }, saver.dirtyPages);
+
+    expect(changes).toEqual(['remote']);
+    expect(doc.notebook.name).toBe('From the other device');
+    expect(doc.notebook.updatedAt).toBe(1);
+    expect(doc.pageCount).toBe(3);
+    expect(doc.page(ids[0])!.items).toEqual(first);
+    // ink drawn here that is not stored yet stays
+    expect(doc.page(ids[1])!.items).toHaveLength(1);
+
+    await wait(saver);
+    expect(saver.last).toEqual({ pages: [ids[1]], deleted: [], notebook: false });
+    saver.close();
+  });
+
   it('writes only the pages that changed', async () => {
     const { doc, ids } = await storedDoc(3);
     const saver = new Saver(doc);
