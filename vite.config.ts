@@ -27,6 +27,15 @@ function pdfData(): Plugin {
   };
 }
 
+// the sync server from compose.dev.yaml, under the app's own address: the app then
+// takes http://localhost:5173 as its server and the browser never checks cors.
+// /_/ and not /_, which would catch sveltekit's /_app files too
+const SYNC_DEV_SERVER = process.env.SYNC_DEV_SERVER || 'http://127.0.0.1:8090';
+const syncProxy = {
+  '/api': SYNC_DEV_SERVER,
+  '/_/': SYNC_DEV_SERVER
+};
+
 export default defineConfig({
   plugins: [pdfData(), tailwindcss(), sveltekit()],
   worker: {
@@ -40,7 +49,11 @@ export default defineConfig({
     watch: {
       // pdfs and notebooks people keep next to the checkout must not trigger reloads
       ignored: ['**/*.pdf', '**/*.png', '**/*.jpg', '**/*.brainotes']
-    }
+    },
+    proxy: syncProxy
+  },
+  preview: {
+    proxy: syncProxy
   },
   test: {
     include: ['src/**/*.test.ts'],

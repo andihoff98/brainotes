@@ -1,0 +1,33 @@
+# the app and its sync server for development: docker compose -f compose.dev.yaml up --build
+# - http://localhost:8080 is the built app, with the sync server under the same address
+# - http://localhost:8090 is the sync server alone. pnpm dev passes /api and /_/ on to it,
+#   so for pnpm dev starting only this one is enough: up --build pocketbase
+# - the dashboard is at /_/ (admin@brainotes.test / brainotes-dev), accounts are made there
+name: brainotes-dev
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - '8080:80'
+    depends_on:
+      pocketbase:
+        condition: service_healthy
+
+  pocketbase:
+    build: ./pocketbase
+    ports:
+      - '8090:8090'
+    environment:
+      PB_ADMIN_EMAIL: admin@brainotes.test
+      PB_ADMIN_PASSWORD: brainotes-dev
+    volumes:
+      # edited hooks reload by themselves, a new migration needs a restart
+      - ./pocketbase/pb_migrations:/pb/pb_migrations
+      - ./pocketbase/pb_hooks:/pb/pb_hooks
+      - pb_dev_data:/pb/pb_data
+
+volumes:
+  pb_dev_data:

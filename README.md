@@ -76,6 +76,10 @@ The bridge connects braiNOTES to [brainBRIDGE](https://github.com/swimmingbrain/
 - Every edit that comes over the bridge is one undo step.
 - The socket only goes to 127.0.0.1, nothing leaves your computer.
 
+## Sync
+
+Notebooks stay in the browser. Deployed together with its [PocketBase](https://pocketbase.io) server, braiNOTES also keeps them in step across devices, with an account per person: sign in under Preferences, Account. Accounts are made by whoever runs the server. [docs/DEPLOY.md](docs/DEPLOY.md) sets it up with Docker, for development and for production.
+
 ## Running locally
 
 ```bash
@@ -83,7 +87,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:5173`. `pnpm test` runs the tests, `pnpm check` the type checks and `pnpm build` writes the static site to `build/`. See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) if you want to help.
+Open `http://localhost:5173`. `pnpm test` runs the tests, `pnpm test:server` the sync tests against a PocketBase in Docker, `pnpm check` the type checks and `pnpm build` writes the static site to `build/`. See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) if you want to help.
 
 ## How it works
 

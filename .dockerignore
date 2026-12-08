@@ -1,0 +1,10 @@
+node_modules
+.svelte-kit
+build
+static/pdfjs
+pocketbase/pb_data
+pocketbase/pocketbase
+.git
+.env
+.env.*
+*.log

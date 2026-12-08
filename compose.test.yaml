@@ -1,0 +1,14 @@
+# a throwaway sync server for the integration tests, started by pnpm test:server.
+# its data lives in memory and is gone when it stops
+name: brainotes-test
+
+services:
+  pocketbase:
+    build: ./pocketbase
+    ports:
+      - '127.0.0.1:8091:8090'
+    environment:
+      PB_ADMIN_EMAIL: admin@brainotes.test
+      PB_ADMIN_PASSWORD: brainotes-test
+    tmpfs:
+      - /pb/pb_data

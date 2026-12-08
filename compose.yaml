@@ -1,0 +1,43 @@
+# brainotes in production: the app and its sync server under one domain, with https
+# from caddy. settings come from .env next to this file, see docs/DEPLOY.md:
+#   DOMAIN=notes.example.com
+#   PB_ADMIN_EMAIL=you@example.com
+#   PB_ADMIN_PASSWORD=a long password
+name: brainotes
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      pocketbase:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      # the certificates, so a restart does not ask for new ones
+      - caddy_data:/data
+      - caddy_config:/config
+
+  pocketbase:
+    build: ./pocketbase
+    restart: unless-stopped
+    environment:
+      PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?set PB_ADMIN_EMAIL in .env}
+      PB_ADMIN_PASSWORD: ${PB_ADMIN_PASSWORD:?set PB_ADMIN_PASSWORD in .env}
+    volumes:
+      - pb_data:/pb/pb_data
+    # only the web container reaches it
+    expose:
+      - '8090'
+
+volumes:
+  pb_data:
+  caddy_data:
+  caddy_config:
