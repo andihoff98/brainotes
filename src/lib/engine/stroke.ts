@@ -64,11 +64,10 @@ export function taperReach(pen: PenType, size: number, length: number): { start:
 // a light touch still makes a line that shows
 export const MIN_PRESSURE = 0.2;
 
-// light writing already looks normal, the sensitivity (0.5 is normal) widens
-// or narrows the range around the middle
-export function mapPressure(raw: number, sensitivity: number): number {
-  const curved = Math.pow(Math.max(0, Math.min(1, raw)), 0.65);
-  const p = 0.5 + (curved - 0.5) * sensitivity * 2;
+// the pen reports 0 to 1, scale multiplies that (1 takes it as it is), then a curve
+// lets light writing already look normal
+export function mapPressure(raw: number, scale: number): number {
+  const p = Math.pow(Math.max(0, Math.min(1, raw * scale)), 0.65);
   return Math.max(MIN_PRESSURE, Math.min(1, p));
 }
 

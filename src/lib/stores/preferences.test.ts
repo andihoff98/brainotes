@@ -55,9 +55,9 @@ describe('mergePreferences', () => {
   });
 
   it('drops values of the wrong type or outside the allowed set', () => {
-    const merged = mergePreferences({ workspace: 'cinema', pressure: 'strong', smoothing: 4, paper: { color: 'pink' } });
+    const merged = mergePreferences({ workspace: 'cinema', pressureScale: 'strong', smoothing: 4, paper: { color: 'pink' } });
     expect(merged.workspace).toBe('notes');
-    expect(merged.pressure).toBe(0.5);
+    expect(merged.pressureScale).toBe(1);
     expect(merged.smoothing).toBe(1);
     expect(mergePreferences({ pdfLayout: 'sideways' }).pdfLayout).toBe('full');
     expect(mergePreferences({ pdfLayout: 'below' }).pdfLayout).toBe('below');

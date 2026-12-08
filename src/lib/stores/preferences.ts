@@ -26,7 +26,8 @@ export interface Preferences {
   defaultPen: string;
   paper: { style: PaperStyle; spacing: number; color: PaperColor; size: PageSize };
   fingerDraws: boolean;
-  pressure: number;
+  // multiplies the 0 to 1 the pen reports
+  pressureScale: number;
   smoothing: number;
   holdToSnap: boolean;
   // the system draws the newest bit of a pen line ahead of the page
@@ -71,7 +72,7 @@ export function defaultPreferences(): Preferences {
     defaultPen: 'black',
     paper: { style: 'dots', spacing: STYLE_SPACING.dots, color: 'white', size: 'a4' },
     fingerDraws: false,
-    pressure: 0.5,
+    pressureScale: 1,
     smoothing: 0.5,
     holdToSnap: true,
     inkTrail: true,
@@ -162,7 +163,7 @@ export function mergePreferences(stored: unknown): Preferences {
     merged.paper.spacing = STYLE_SPACING[merged.paper.style];
   }
   merged.paper.spacing = clamp(merged.paper.spacing, 8, 80);
-  merged.pressure = clamp(merged.pressure, 0, 1);
+  merged.pressureScale = clamp(merged.pressureScale, 0.1, 5);
   merged.smoothing = clamp(merged.smoothing, 0, 1);
   if (!Number.isInteger(merged.bridgePort) || merged.bridgePort < 1 || merged.bridgePort > 65535) {
     merged.bridgePort = defaults.bridgePort;

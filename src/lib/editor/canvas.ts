@@ -247,7 +247,7 @@ function penSettings() {
     pen: marker ? ('highlighter' as const) : options.penType,
     color: marker ? options.highlighterColor : options.penColor,
     size: marker ? options.highlighterSize : options.penSize,
-    pressure: prefs.pressure,
+    pressureScale: prefs.pressureScale,
     smoothing: prefs.smoothing,
     holdToSnap: prefs.holdToSnap
   };

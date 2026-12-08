@@ -13,8 +13,9 @@ export interface PenSettings {
   pen: PenType;
   color: string;
   size: number;
-  // the preferences, both 0..1
-  pressure: number;
+  // the preferences: multiplies the 0..1 the pen reports
+  pressureScale: number;
+  // 0..1
   smoothing: number;
   holdToSnap: boolean;
 }
@@ -63,7 +64,7 @@ export class PenTool implements Tool {
   private color = '';
   private shown = '';
   private size = 2;
-  private sensitivity = 0.5;
+  private pressureScale = 1;
   // keys are smoothed while drawing, the newest sample stays raw in tip so the line reaches the pen
   private filter = newEuro(2.5, 0.1);
   private refitWidth = 1.6;
@@ -138,7 +139,7 @@ export class PenTool implements Tool {
     this.filter = newEuro(smooth.min, smooth.beta);
     this.refitWidth = smooth.refit;
     this.raw = smooth.min === Infinity;
-    this.sensitivity = set.pressure;
+    this.pressureScale = set.pressureScale;
     const unit = PF_SCALE / this.view.cam.zoom;
     this.step = CURVE_STEP * unit;
     this.sparse = SPARSE * unit;
@@ -422,7 +423,7 @@ export class PenTool implements Tool {
       // pressure it had, only the start waits for a real one
       if (s.pressure > 0) {
         this.lift = null;
-        const p = mapPressure(s.pressure, this.sensitivity);
+        const p = mapPressure(s.pressure, this.pressureScale);
         if (!this.pressureKnown) {
           this.pressureKnown = true;
           this.pressure = p;
@@ -432,7 +433,7 @@ export class PenTool implements Tool {
           this.pressure = first ? p : this.pressure + (p - this.pressure) * 0.5;
         }
       } else if (first) {
-        this.pressure = mapPressure(0.5, this.sensitivity);
+        this.pressure = mapPressure(0.5, this.pressureScale);
       } else if (this.pressureKnown) {
         // maybe the pen is leaving the glass, the line so far is kept aside
         if (!this.lift) this.lift = { keys: this.keys.length, pts: this.pts.length, tip: this.tip, count: 0, run: 0 };

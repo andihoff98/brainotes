@@ -4,7 +4,7 @@
   import ToggleField from '../../ToggleField.svelte';
   import { preferences, setPreference } from '$lib/stores/preferences';
 
-  // stored from 0 to 1, shown in percent
+  // smoothing is stored from 0 to 1, shown in percent
   function percent(value: number): number {
     return Math.round(value * 100);
   }
@@ -19,16 +19,16 @@
 <h3 class="section">Pen</h3>
 <Field label="Pressure">
   <Slider
-    value={percent($preferences.pressure)}
-    min={0}
-    max={100}
-    step={5}
-    precision={0}
-    unit="%"
-    label="Pressure sensitivity"
-    onchange={(v) => setPreference('pressure', v / 100)} />
+    value={$preferences.pressureScale}
+    min={0.1}
+    max={5}
+    step={0.05}
+    precision={2}
+    unit="×"
+    label="Pressure scale"
+    onchange={(v) => setPreference('pressureScale', v)} />
 </Field>
-<p class="help">How much pressing harder makes the line thicker. Zero draws every line at the same width.</p>
+<p class="help">Multiplies the pressure the pen reports, from 0 to 1. 1 takes it as it is, above 1 a lighter touch reaches a full line, below 1 you press harder for it.</p>
 <Field label="Smoothing">
   <Slider
     value={percent($preferences.smoothing)}

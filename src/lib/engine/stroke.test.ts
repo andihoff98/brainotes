@@ -48,13 +48,12 @@ describe('stroke input', () => {
   });
 
   it('maps pen pressure so light writing looks normal', () => {
-    expect(mapPressure(1, 0.5)).toBe(1);
-    expect(mapPressure(0.3, 0.5)).toBeGreaterThan(0.4);
-    // no sensitivity means every pressure looks the same
-    expect(mapPressure(0.1, 0)).toBe(0.5);
-    expect(mapPressure(0.9, 0)).toBe(0.5);
-    // more sensitivity spreads it out
-    expect(mapPressure(0.2, 1)).toBeLessThan(mapPressure(0.2, 0.5));
+    expect(mapPressure(1, 1)).toBe(1);
+    expect(mapPressure(0.3, 1)).toBeGreaterThan(0.4);
+    // the scale multiplies what the pen reports
+    expect(mapPressure(0.2, 2)).toBeCloseTo(mapPressure(0.4, 1));
+    expect(mapPressure(0.6, 2)).toBe(1);
+    expect(mapPressure(0.8, 0.5)).toBeCloseTo(mapPressure(0.4, 1));
   });
 });
 
@@ -126,10 +125,10 @@ describe('stroke outline', () => {
   });
 
   it('gives a light start a sane width', () => {
-    const light = outlineOf(line(0, 10, 0.5, mapPressure(0.01, 0.5)), 'ballpoint', 2.5);
-    const normal = outlineOf(line(0, 10, 0.5, mapPressure(0.4, 0.5)), 'ballpoint', 2.5);
+    const light = outlineOf(line(0, 10, 0.5, mapPressure(0.01, 1)), 'ballpoint', 2.5);
+    const normal = outlineOf(line(0, 10, 0.5, mapPressure(0.4, 1)), 'ballpoint', 2.5);
     expect(halfWidthAt(light, 5)).toBeGreaterThan(halfWidthAt(normal, 5) * 0.85);
-    expect(mapPressure(0, 0.5)).toBe(MIN_PRESSURE);
+    expect(mapPressure(0, 1)).toBe(MIN_PRESSURE);
   });
 
   it('gives the edge of a small loop a point at least every 0.65 pen widths', () => {

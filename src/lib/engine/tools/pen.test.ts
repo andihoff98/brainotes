@@ -33,7 +33,7 @@ function setup(settings: Partial<PenSettings> = {}) {
     pen: 'ballpoint',
     color: '#1f1f22',
     size: SIZE,
-    pressure: 0.5,
+    pressureScale: 1,
     smoothing: 0.5,
     holdToSnap: false,
     ...settings
@@ -81,7 +81,7 @@ describe('pen tool', () => {
     const list = right(10, 1);
     list[0][2] = 0;
     write(pen, list);
-    expect(stroke()[0][2]).toBeCloseTo(mapPressure(0.4, 0.5));
+    expect(stroke()[0][2]).toBeCloseTo(mapPressure(0.4, 1));
   });
 
   it('keeps the line going while the pen reports no pressure', () => {
