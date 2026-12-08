@@ -130,6 +130,8 @@ sw.addEventListener('fetch', (event) => {
     return;
   }
   if (url.origin !== sw.location.origin) return;
+  // a sync server served from the same address: its answers are never cached
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_/')) return;
 
   if (url.pathname.startsWith('/_app/immutable/')) {
     event.respondWith(handleImmutable(request).catch(() => fetch(request)));

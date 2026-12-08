@@ -29,7 +29,7 @@ export function dismissToast(id: string) {
 
 export const commandPaletteOpen = writable(false);
 
-export type PreferencesCategory = 'general' | 'tools' | 'pens' | 'paper' | 'input';
+export type PreferencesCategory = 'general' | 'tools' | 'pens' | 'paper' | 'input' | 'account';
 
 export type Dialog =
   | { kind: 'preferences'; category?: PreferencesCategory }

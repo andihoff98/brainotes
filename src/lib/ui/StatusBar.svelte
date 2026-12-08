@@ -2,7 +2,9 @@
   import { actions } from '$lib/editor/actions';
   import { disconnectBridge } from '$lib/bridge/connection';
   import { bridge } from '$lib/bridge/state';
+  import { lastSynced, syncStatus } from '$lib/stores/sync';
   import {
+    dialog,
     inputType,
     itemCount,
     notebookKind,
@@ -30,6 +32,28 @@
     mouse: 'mouse',
     touch: 'touch'
   };
+
+  const syncColors: Record<string, string> = {
+    signedOut: 'var(--text-muted)',
+    idle: 'var(--success)',
+    syncing: 'var(--accent)',
+    offline: 'var(--warning)',
+    error: 'var(--error)'
+  };
+
+  const syncWords: Record<string, string> = {
+    signedOut: 'signed out',
+    idle: 'synced',
+    syncing: 'syncing',
+    offline: 'offline',
+    error: 'failed'
+  };
+
+  const syncTitle = $derived(
+    $syncStatus === 'idle' && $lastSynced
+      ? `Synced with the server at ${new Date($lastSynced).toLocaleTimeString()}. Click for the account`
+      : 'Click for the account and the sync server'
+  );
 
   const pageWord = $derived($notebookKind === 'board' ? 'board' : 'page');
 
@@ -81,6 +105,13 @@
       <span class="sep"></span>
       <button class="status-item toggle" onclick={() => actions.zoomReset()} title="Fit the page width (Ctrl+0)">
         {$zoomPercent}%
+      </button>
+      <span class="sep"></span>
+    {/if}
+    {#if $syncStatus !== 'off'}
+      <button class="status-item toggle" onclick={() => dialog.set({ kind: 'preferences', category: 'account' })} title={syncTitle}>
+        <span class="dot" class:pulse={$syncStatus === 'syncing'} style="background: {syncColors[$syncStatus]}"></span>
+        Sync {syncWords[$syncStatus]}
       </button>
       <span class="sep"></span>
     {/if}

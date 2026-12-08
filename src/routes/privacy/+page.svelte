@@ -22,12 +22,13 @@
 
   <div class="content">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: October 2026</p>
+    <p class="updated">Last updated: December 2026</p>
 
     <h2>Overview</h2>
     <p>
       braiNOTES is a browser-based app for handwritten notes. Your notes, pdfs and pictures are kept in your
       browser on your device. We do not collect, store, or transmit your notes or personal data to any server.
+      If you turn on the sync, they also go to the server you set up for it, see Sync below.
     </p>
 
     <h2>Files</h2>
@@ -51,18 +52,31 @@
       items are still the newest copy. The items themselves stay in the tab.
     </p>
 
+    <h2>Sync</h2>
+    <p>
+      Sync is off unless you sign in. A copy of braiNOTES can be deployed together with a PocketBase server
+      under the same address; on start the app asks its own address whether that server is there. If it is,
+      you can sign in under Preferences, Account with an account the people who run the server made for you.
+      From then on the app sends your notebooks, their pages and the pdfs and pictures in them to that
+      server, and fetches what your other devices sent. It talks to that server only, nobody else is
+      involved, and the people who run the server can read what is on it. Signing out stops the sync and
+      leaves your notebooks in this browser.
+    </p>
+
     <h2>Data Storage</h2>
     <p>
-      braiNOTES uses your browser's own storage and nothing else. None of it leaves your browser, and all of it
+      braiNOTES uses your browser's own storage. None of it leaves your browser unless you sign in to the sync, and all of it
       can be cleared at any time through your browser settings. This is everything the app writes:
     </p>
     <p>
-      <strong>localStorage</strong> holds small settings under five keys:
+      <strong>localStorage</strong> holds small settings under six keys:
       <code>brainotes-preferences</code> (everything in the preferences dialog),
       <code>brainotes-layout</code> (the panel sizes of each workspace),
       <code>brainotes-last</code> (which notebook was open last),
       <code>brainotes-reading</code> (the page and zoom you were at in each pdf on the side, for the last hundred)
-      and <code>brainotes-reading-tab</code> (which pdf or picture each notebook had open on the side). When a
+      <code>brainotes-reading-tab</code> (which pdf or picture each notebook had open on the side) and
+      <code>brainotes-sync</code> (the sign in token of your sync account, only while you are signed in).
+      When a
       tab closes before a change has reached the database, the change is written under
       <code>brainotes-rescue-</code> and the notebook's id, and moved into the database the next time that
       notebook opens.
@@ -71,7 +85,10 @@
       <strong>IndexedDB</strong> holds one database, <code>brainotes</code>, with three stores:
       <code>notebooks</code>, the name, kind, dates and page list of each notebook; <code>pages</code>, the
       strokes, shapes, text and placed pictures of every page; and <code>assets</code>, the pdfs and pictures
-      you added, with their file name and type.
+      you added, with their file name and type. Four more stores serve the sync: <code>outbox</code>, which
+      notebooks, pages and files changed since they were last sent; <code>remote</code>, the version of each on
+      the server; <code>inbox</code>, changes from the server waiting for the tab that has their notebook open;
+      and <code>meta</code>, how far the last sync got and which account it was for.
     </p>
     <p>
       <strong>Cache Storage</strong> holds the app itself, so it works offline: the files of the build you

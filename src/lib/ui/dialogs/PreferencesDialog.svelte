@@ -6,6 +6,7 @@
   import PensPrefs from './prefs/PensPrefs.svelte';
   import PaperPrefs from './prefs/PaperPrefs.svelte';
   import InputPrefs from './prefs/InputPrefs.svelte';
+  import AccountPrefs from './prefs/AccountPrefs.svelte';
   import type { PreferencesCategory } from '$lib/stores/app';
 
   let { category: start = 'general', onclose }: { category?: PreferencesCategory; onclose: () => void } = $props();
@@ -17,7 +18,8 @@
     { id: 'tools', label: 'Tools' },
     { id: 'pens', label: 'Pens' },
     { id: 'paper', label: 'Paper' },
-    { id: 'input', label: 'Input' }
+    { id: 'input', label: 'Input' },
+    { id: 'account', label: 'Account' }
   ];
 </script>
 
@@ -39,6 +41,8 @@
         <PensPrefs />
       {:else if category === 'paper'}
         <PaperPrefs />
+      {:else if category === 'account'}
+        <AccountPrefs />
       {:else}
         <InputPrefs />
       {/if}

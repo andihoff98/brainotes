@@ -2,17 +2,22 @@ import { get } from 'svelte/store';
 import { plugActions } from './actions';
 import { commitText, showNotebook, type Session } from './canvas';
 import { Doc, newNotebook } from '$lib/engine/doc';
+import { penIsDown } from '$lib/engine/input';
 import type { Item, Notebook, NotebookKind } from '$lib/engine/types';
 import {
   deleteNotebook,
   getNotebook,
+  getPages,
   importNotebook,
   listNotebooks,
   putNotebook,
   type AssetRecord
 } from '$lib/storage/db';
 import { PageLoader } from '$lib/storage/loader';
-import { packItems } from '$lib/storage/pack';
+import { packItems, unpackItems } from '$lib/storage/pack';
+import { takeInbox, type Conflict } from '$lib/sync/apply';
+import { startSync, syncSaved } from '$lib/sync/runner';
+import { reloadRefs } from './references';
 import { dropRescue, keepRescue, recover } from '$lib/storage/rescue';
 import { Saver } from '$lib/storage/saver';
 import { lockNotebook, unlockNotebook } from './locks';
@@ -102,7 +107,10 @@ function start(notebook: Notebook, ready: boolean) {
       // the dot alone is easy to miss, it keeps trying in the meantime
       if (state === 'failed') addToast('Could not save, the browser storage may be full. Trying again...', 'error', 8000);
     },
-    saved: updateRow
+    saved: () => {
+      updateRow();
+      syncSaved();
+    }
   });
   session = { doc, loader, saver };
   saveState.set('saved');
@@ -139,6 +147,58 @@ function hide() {
   notebookOpen.set(false);
   saveState.set('saved');
   remember('');
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// another device changed the open notebook. what this tab has goes to storage first,
+// so the merge sees it, then the merged notebook takes the place of the one in memory
+async function takeRemote(id: string) {
+  const current = session;
+  if (!current || current.doc.notebook.id !== id) return;
+  while (penIsDown()) await sleep(100);
+  await current.saver.flush();
+  if (current.saver.pending) await current.saver.flush();
+  const applied = await takeInbox(id);
+  if (session !== current) return;
+  if (applied.removed) {
+    const name = current.doc.notebook.name;
+    session = null;
+    current.loader.close();
+    current.saver.close();
+    hide();
+    unlockNotebook(id);
+    addToast(`"${name}" was deleted on another device`, 'warning', 6000);
+    await refresh();
+    return;
+  }
+  tellConflicts(applied.conflicts);
+  if (!applied.notebook && applied.pages.length === 0) return;
+  const notebook = await getNotebook(id);
+  if (!notebook || session !== current) return;
+  const listed = new Set(notebook.pages.map((p) => p.id));
+  const ids = [...new Set(applied.pages)].filter((p) => listed.has(p));
+  const records = await getPages(ids);
+  const items: Record<string, Item[]> = {};
+  for (let i = 0; i < ids.length; i++) {
+    const record = records[i];
+    items[ids[i]] = record ? await unpackItems(record) : [];
+  }
+  if (session !== current) return;
+  current.doc.takeRemote(notebook, items, current.saver.dirtyPages);
+  reloadRefs();
+  updateRow();
+}
+
+function tellConflicts(list: Conflict[]) {
+  for (const conflict of list) {
+    const open = session?.doc.notebook.id === conflict.notebookId ? session.doc : null;
+    const where = open ? `Page ${open.indexOf(conflict.page) + 1}` : 'A page';
+    const name = get(library).find((n) => n.id === conflict.notebookId)?.name ?? 'a notebook';
+    addToast(`${where} of "${name}" was changed on another device too, your version is the page after it`, 'warning', 8000);
+  }
 }
 
 // the name in quotes for a toast, another tab may have made the notebook
@@ -194,6 +254,7 @@ async function store(notebook: Notebook, items: Record<string, Item[]> = {}, ass
     if (list && list.length > 0) pages.push({ id: meta.id, notebookId: notebook.id, ...(await packItems(list)) });
   }
   await importNotebook(notebook, pages, assets);
+  syncSaved();
 }
 
 // stored first, so a failed write leaves the open notebook as it was
@@ -247,6 +308,14 @@ export function startLibrary(first: string | null = null): () => void {
   document.addEventListener('visibilitychange', onvisibility);
   window.addEventListener('pagehide', flush);
 
+  const stopSync = startSync({
+    libraryChanged: () => void run(refresh),
+    arrived: (id) => {
+      if (session?.doc.notebook.id === id) void run(() => takeRemote(id));
+    },
+    conflicts: tellConflicts
+  });
+
   void run(async () => {
     try {
       const all = newestFirst((await listNotebooks()).map(summary));
@@ -275,6 +344,7 @@ export function startLibrary(first: string | null = null): () => void {
   });
 
   return () => {
+    stopSync();
     document.removeEventListener('visibilitychange', onvisibility);
     window.removeEventListener('pagehide', flush);
   };
@@ -313,7 +383,10 @@ plugActions({
         const notebook = await getNotebook(id);
         if (!notebook) return;
         notebook.name = name;
+        // the newer name wins when another device renamed it too
+        notebook.updatedAt = Date.now();
         await putNotebook(notebook);
+        syncSaved();
       } finally {
         unlockNotebook(id);
       }
@@ -336,6 +409,7 @@ plugActions({
       }
       try {
         await deleteNotebook(id);
+        syncSaved();
       } finally {
         unlockNotebook(id);
       }
