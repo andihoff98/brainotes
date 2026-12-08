@@ -356,7 +356,8 @@ export function startLibrary(first: string | null = null): () => void {
     arrived: (id) => {
       if (session?.doc.notebook.id === id) void run(() => takeRemote(id));
     },
-    conflicts: tellConflicts
+    conflicts: tellConflicts,
+    openHere: () => session?.doc.notebook.id ?? ''
   });
 
   void run(async () => {

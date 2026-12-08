@@ -21,6 +21,8 @@ export interface SyncHooks {
   libraryChanged: () => void;
   // something came for this notebook, the tab that has it open takes it in
   arrived: (notebookId: string) => void;
+  // the notebook open in this tab, empty when none is
+  openHere: () => string;
   conflicts: (list: Conflict[]) => void;
 }
 
@@ -75,7 +77,11 @@ function onMessage(message: Message) {
   }
 }
 
+// the web locks show what every tab has open. a page that is not a secure context
+// (plain http on a network address, a phone on pnpm dev) has none: there every tab
+// syncs for itself and keeps its own open notebook out of the way
 async function isOpenAnywhere(notebookId: string): Promise<boolean> {
+  if (hooks?.openHere() === notebookId) return true;
   if (typeof navigator === 'undefined' || !navigator.locks?.query) return false;
   const state = await navigator.locks.query();
   return (state.held ?? []).some((lock) => lock.name === `brainotes-notebook-${notebookId}`);
