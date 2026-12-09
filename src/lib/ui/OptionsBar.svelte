@@ -10,6 +10,7 @@
   import { actions } from '$lib/editor/actions';
   import { toolById } from '$lib/editor/tools';
   import { activeTool, updatePanels } from '$lib/stores/app';
+  import { preferences } from '$lib/stores/preferences';
 
   const tool = $derived(toolById($activeTool));
 
@@ -19,7 +20,8 @@
   }
 </script>
 
-<div class="options-bar" role="toolbar" aria-label="{tool.label} options">
+<!-- zoom scales the bar and all it holds, its height included -->
+<div class="options-bar" role="toolbar" aria-label="{tool.label} options" style="zoom: {$preferences.optionsScale}">
   <div class="left">
     <span class="tool-name">
       <Icon name={tool.icon} size={13} />

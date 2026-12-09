@@ -19,6 +19,8 @@ export interface PenPreset {
 
 export interface Preferences {
   workspace: 'notes' | 'study' | 'board';
+  // the app goes fullscreen when it opens, or at the first tap or key if the browser wants a gesture first
+  startFullscreen: boolean;
   pdfDrop: 'ask' | 'reference' | 'notebook';
   // how write on it lays out a pdf page: alone, or with room below or beside it
   pdfLayout: PdfLayout;
@@ -35,6 +37,10 @@ export interface Preferences {
   penButton: PenButton;
   // the system draws the newest bit of a pen line ahead of the page
   inkTrail: boolean;
+  // factors for the size of the tool buttons on the left and of the bar with the
+  // options of a tool, like the color and size of the pen, bigger is easier to hit on a tablet
+  railScale: number;
+  optionsScale: number;
   // a small box on the canvas with what the pen and the browser report
   penDiagnostics: boolean;
   // a socket to the brainbridge server on this machine, off unless asked for
@@ -51,6 +57,7 @@ export const PEN_TYPES: PenType[] = ['ballpoint', 'fountain', 'marker', 'pencil'
 export function defaultPreferences(): Preferences {
   return {
     workspace: 'notes',
+    startFullscreen: false,
     pdfDrop: 'ask',
     pdfLayout: 'full',
     tools: {
@@ -80,6 +87,8 @@ export function defaultPreferences(): Preferences {
     holdToSnap: true,
     penButton: 'eraser',
     inkTrail: true,
+    railScale: 1,
+    optionsScale: 1,
     penDiagnostics: false,
     bridge: false,
     bridgePort: 7332,
@@ -170,6 +179,8 @@ export function mergePreferences(stored: unknown): Preferences {
   merged.paper.spacing = clamp(merged.paper.spacing, 8, 80);
   merged.pressureScale = clamp(merged.pressureScale, 0.1, 5);
   merged.smoothing = clamp(merged.smoothing, 0, 1);
+  merged.railScale = clamp(merged.railScale, BUTTON_SCALE.min, BUTTON_SCALE.max);
+  merged.optionsScale = clamp(merged.optionsScale, BUTTON_SCALE.min, BUTTON_SCALE.max);
   if (!Number.isInteger(merged.bridgePort) || merged.bridgePort < 1 || merged.bridgePort > 65535) {
     merged.bridgePort = defaults.bridgePort;
   }
@@ -220,6 +231,20 @@ function createPreferencesStore() {
 }
 
 export const preferences = createPreferencesStore();
+
+// how far the buttons can be scaled, a factor of the normal size
+export const BUTTON_SCALE = { min: 1, max: 2.5, step: 0.05 };
+
+export interface RailMetrics {
+  // the width of the tool rail and the side of a button and its icon on it
+  width: number;
+  button: number;
+  icon: number;
+}
+
+export function railMetrics(scale: number): RailMetrics {
+  return { width: Math.round(34 * scale), button: Math.round(26 * scale), icon: Math.round(15 * scale) };
+}
 
 export function setPreference<K extends keyof Preferences>(key: K, value: Preferences[K]) {
   preferences.update((p) => ({ ...p, [key]: value }));

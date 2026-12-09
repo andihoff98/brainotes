@@ -12,6 +12,26 @@ export const PEN_TYPE_OPTIONS: { value: PenType; label: string }[] = [
   { value: 'highlighter', label: 'Highlighter' }
 ];
 
+export interface SizeRange {
+  min: number;
+  max: number;
+  step: number;
+  // the decimals the size is shown with
+  precision: number;
+}
+
+// a highlighter is much wider than a pen, so it moves in bigger steps
+export const PEN_SIZES: SizeRange = { min: 0.5, max: 12, step: 0.25, precision: 2 };
+export const HIGHLIGHTER_SIZES: SizeRange = { min: 6, max: 40, step: 2, precision: 0 };
+
+// the next size up or down on the grid of steps, a size between two steps goes to
+// the next step and not past it, and the size stays inside the range
+export function stepSize(size: number, direction: 1 | -1, range: SizeRange): number {
+  const { min, max, step } = range;
+  const steps = direction > 0 ? Math.floor(size / step + 1e-6) + 1 : Math.ceil(size / step - 1e-6) - 1;
+  return Math.max(min, Math.min(max, Number((steps * step).toFixed(6))));
+}
+
 export function samePen(a: Pen, b: Pen): boolean {
   return a.type === b.type && sameColor(a.color, b.color) && a.size === b.size;
 }

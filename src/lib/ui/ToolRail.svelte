@@ -1,9 +1,10 @@
 <script lang="ts">
   import { tools } from '$lib/editor/tools';
   import { activeTool, panels, toggleLeftPanel, toggleRightPanel } from '$lib/stores/app';
-  import { preferences } from '$lib/stores/preferences';
+  import { preferences, railMetrics } from '$lib/stores/preferences';
   import Icon from './Icon.svelte';
 
+  const iconSize = $derived(railMetrics($preferences.railScale).icon);
   const shown = $derived(tools.filter((tool) => $preferences.tools[tool.id]));
 
   // a tool that was just hidden in the preferences can't stay the active one
@@ -24,7 +25,7 @@
         aria-label={tool.label}
         aria-pressed={$activeTool === tool.id}
         onclick={() => activeTool.set(tool.id)}>
-        <Icon name={tool.icon} size={15} />
+        <Icon name={tool.icon} size={iconSize} />
       </button>
     {/each}
   </div>
@@ -37,7 +38,7 @@
       aria-label="Pages panel"
       aria-pressed={$panels.leftOpen}
       onclick={toggleLeftPanel}>
-      <Icon name="panelLeft" size={15} />
+      <Icon name="panelLeft" size={iconSize} />
     </button>
     <button
       class="tool-btn"
@@ -46,14 +47,14 @@
       aria-label="Reference panel"
       aria-pressed={$panels.rightOpen}
       onclick={toggleRightPanel}>
-      <Icon name="panelRight" size={15} />
+      <Icon name="panelRight" size={iconSize} />
     </button>
   </div>
 </div>
 
 <style>
   .tool-rail {
-    width: var(--toolbar-h);
+    width: var(--rail-w, 34px);
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -90,8 +91,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+    width: var(--rail-btn, 26px);
+    height: var(--rail-btn, 26px);
     color: var(--text-secondary);
     flex-shrink: 0;
   }

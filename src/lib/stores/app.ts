@@ -83,10 +83,11 @@ export const MIN_RIGHT = 300;
 
 const LAYOUT_KEY = 'brainotes-layout';
 
-// a workspace picks which panels are open, only the widths are remembered
+// a workspace picks which panels are open, only the widths are remembered,
+// the pages panel starts closed so the page gets the room, ctrl+b opens it
 function defaultLayout(): Record<Workspace, PanelLayout> {
   return {
-    notes: { leftOpen: true, rightOpen: false, leftWidth: 220, rightShare: 0.45 },
+    notes: { leftOpen: false, rightOpen: false, leftWidth: 220, rightShare: 0.45 },
     study: { leftOpen: false, rightOpen: true, leftWidth: 220, rightShare: 0.45 },
     board: { leftOpen: false, rightOpen: false, leftWidth: 220, rightShare: 0.45 }
   };

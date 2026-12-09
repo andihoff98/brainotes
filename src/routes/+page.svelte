@@ -21,16 +21,20 @@
   import { installShortcuts } from '$lib/editor/shortcuts';
   import { startLibrary } from '$lib/editor/library';
   import { installBridge } from '$lib/bridge/connection';
-  import { watchFullscreen } from '$lib/editor/present';
+  import { startFullscreen, watchFullscreen } from '$lib/editor/present';
+  import { get } from 'svelte/store';
   import { MIN_LEFT, MIN_RIGHT, notebookName, notebookOpen, panels, starting, updatePanels } from '$lib/stores/app';
-  import { preferences } from '$lib/stores/preferences';
+  import { preferences, railMetrics } from '$lib/stores/preferences';
 
-  const RAIL = 34;
   const SPLITTER = 3;
   // the canvas is what this is all for, the panels give way before it does
   const MIN_CANVAS = 280;
 
   let mainWidth = $state(1200);
+
+  const rail = $derived(railMetrics($preferences.railScale));
+  const RAIL = $derived(rail.width);
+  const buttonVars = $derived(`--rail-w: ${rail.width}px; --rail-btn: ${rail.button}px`);
 
   const commands = $derived(buildCommands($preferences.tools));
 
@@ -65,12 +69,14 @@
   onMount(() => {
     const removeShortcuts = installShortcuts();
     const removeFullscreen = watchFullscreen();
+    const stopStartFullscreen = get(preferences).startFullscreen ? startFullscreen() : () => {};
     // ?notebook=<id> opens that notebook, the link texbrain has for its notes
     const stopLibrary = startLibrary(new URL(location.href).searchParams.get('notebook') || null);
     const removeBridge = installBridge();
     return () => {
       removeBridge();
       stopLibrary();
+      stopStartFullscreen();
       removeFullscreen();
       removeShortcuts();
     };
@@ -81,7 +87,7 @@
   <title>{$notebookOpen ? `braiNOTES | ${$notebookName}` : 'braiNOTES'}</title>
 </svelte:head>
 
-<div class="app">
+<div class="app" style={buttonVars}>
   <TopBar />
 
   {#if $notebookOpen}
