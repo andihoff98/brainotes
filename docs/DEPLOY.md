@@ -19,11 +19,11 @@ You need Docker with the compose plugin (`docker compose version` prints a versi
 |---|---|
 | `pocketbase/Dockerfile` | PocketBase (version pinned in `PB_VERSION`) with the migrations and hooks of this repo |
 | `pocketbase/docker-entrypoint.sh` | runs the migrations, makes the superuser, starts the server |
-| `docker/web.Dockerfile` | builds the app and serves it with Caddy, which passes `/api/` and `/_/` on to PocketBase |
-| `docker/web.Caddyfile` | the Caddy setup of that image: plain http on port 80, or https for `SITE_ADDRESS` |
-| `compose.dev.yaml` | development: the built app on `localhost:8080`, the server on `localhost:8090` |
+| `docker/web.Dockerfile` | builds the app and serves its static files with nginx, plain http on port 80 |
+| `docker/web.nginx.conf` | the nginx setup of that image: the files, gzip, caching of the hashed assets. No https and no `/api/` |
+| `compose.dev.yaml` | development: Traefik puts the app and the server together on `localhost:8080`, the server alone is on `localhost:8090` |
 | `compose.test.yaml` | a throwaway server for `pnpm test:server`, data in memory only |
-| `compose.yaml` | production: the app and the server under one domain, with https, from the released images |
+| `compose.yaml` | production: Traefik with https from Let's Encrypt sends `/api/` and `/_/` to PocketBase and everything else to the app, from the released images |
 | `.github/workflows/release.yml` | releases from `main` and pushes the images `ghcr.io/andihoff98/brainotes-web` and `ghcr.io/andihoff98/brainotes-pocketbase` |
 
 ## Accounts
@@ -76,8 +76,9 @@ To check the app as it is deployed, start both containers:
 docker compose -f compose.dev.yaml up --build
 ```
 
-- **`web`, at `http://localhost:8080`.** It serves the built app with its service worker,
-  as it runs in production, and passes `/api/` and `/_/` on to PocketBase.
+- **`traefik`, at `http://localhost:8080`.** The built app with its service worker, as it
+  runs in production. Traefik sends `/api/` and `/_/` to PocketBase and the rest to `web`,
+  the app in nginx.
 - **`pocketbase`, at `http://localhost:8090`.** The sync server on its own.
 
 Notes:
@@ -124,6 +125,8 @@ You need:
 
    ```bash
    DOMAIN=notes.example.com
+   # let's encrypt writes here when a certificate runs into trouble
+   ACME_EMAIL=you@example.com
    PB_ADMIN_EMAIL=you@example.com
    PB_ADMIN_PASSWORD=a-long-random-password
    # optional: stay on one release instead of the latest
@@ -136,13 +139,17 @@ You need:
    docker compose up -d
    ```
 
-   Caddy gets a certificate from Let's Encrypt on the first request.
+   Traefik gets a certificate from Let's Encrypt on the first start and keeps it in the
+   volume `brainotes_letsencrypt`. Port 80 only redirects to https.
    - The app is at `https://notes.example.com`.
    - Its sync server is at `https://notes.example.com/api/`.
    - The dashboard is at `https://notes.example.com/_/`.
 4. Make the accounts in the dashboard, as in [Accounts](#accounts) above.
 
-PocketBase isn't published on a port of its own. Only the `web` container reaches it.
+Only Traefik is published, on 80 and 443. Neither `web` nor PocketBase has a port of
+its own. Traefik reads the routes from the labels in `compose.yaml` and needs the Docker
+socket for that, mounted read only. It only routes containers labelled
+`traefik.enable=true`.
 
 ### Updating
 
@@ -187,9 +194,10 @@ pdfs, pictures and pages. Either of these makes a backup:
 
 ### Behind another reverse proxy
 
-If the machine already runs a reverse proxy that handles https, set
-`SITE_ADDRESS` to `:80` for the `web` service instead of the domain. Publish its port 80
-on a local port only, for example `127.0.0.1:8080:80`, and point the proxy at it. Two
-settings matter on that proxy:
+If the machine already runs a reverse proxy that handles https, leave out the `traefik`
+service and let that proxy do its job:
+- `/api/` and `/_/` go to `pocketbase` on port 8090, everything else to `web` on port 80.
+  Publish both on local ports only, for example `127.0.0.1:8090:8090` and
+  `127.0.0.1:8080:80`, or put the proxy into the same Docker network.
 - Allow request bodies of a few hundred MB, for pdfs.
 - Do not buffer `/api/realtime`, which is a long-lived event stream.

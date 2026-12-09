@@ -1,5 +1,5 @@
-# the app as static files, served by caddy. caddy also passes /api and /_ on to
-# pocketbase, so app and sync server share one address and cors never comes up
+# the app as static files, served by nginx on plain http. https and passing /api and /_
+# on to pocketbase are the job of the reverse proxy in front, traefik in compose.yaml
 FROM node:22-alpine AS build
 
 ARG PNPM_VERSION=12.23.0
@@ -12,7 +12,10 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
 
-FROM caddy:2-alpine
-COPY --from=build /app/build /srv
-COPY docker/web.Caddyfile /etc/caddy/Caddyfile
+FROM nginx:stable-alpine
+COPY docker/web.nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/build /usr/share/nginx/html
 EXPOSE 80
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
+  CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1

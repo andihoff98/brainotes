@@ -1,5 +1,6 @@
 # the app and its sync server for development: docker compose -f compose.dev.yaml up --build
-# - http://localhost:8080 is the built app, with the sync server under the same address
+# - http://localhost:8080 is the built app, with the sync server under the same address,
+#   put together by traefik on plain http as in production (there with https)
 # - http://localhost:8090 is the sync server alone. pnpm dev passes /api and /_/ on to it,
 #   so for pnpm dev starting only this one is enough: up --build pocketbase
 # - the dashboard is at /_/ (admin@brainotes.test / brainotes-dev)
@@ -8,15 +9,28 @@
 name: brainotes-dev
 
 services:
+  traefik:
+    image: traefik:v3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+    ports:
+      - '8080:80'
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   web:
     build:
       context: .
       dockerfile: docker/web.Dockerfile
-    ports:
-      - '8080:80'
-    depends_on:
-      pocketbase:
-        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      # any host name, so a tablet on the network reaches it too
+      - traefik.http.routers.web.rule=PathPrefix(`/`)
+      - traefik.http.routers.web.entrypoints=web
+      - traefik.http.routers.web.priority=1
+      - traefik.http.services.web.loadbalancer.server.port=80
 
   pocketbase:
     build: ./pocketbase
@@ -33,6 +47,15 @@ services:
       - ./pocketbase/pb_migrations:/pb/pb_migrations
       - ./pocketbase/pb_hooks:/pb/pb_hooks
       - pb_dev_data:/pb/pb_data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.pocketbase.rule=PathPrefix(`/api/`) || PathPrefix(`/_/`) || Path(`/_`)
+      - traefik.http.routers.pocketbase.entrypoints=web
+      - traefik.http.routers.pocketbase.priority=10
+      - traefik.http.routers.pocketbase.middlewares=pb-dashboard-slash
+      - traefik.http.middlewares.pb-dashboard-slash.redirectregex.regex=^(https?://[^/]+)/_$$
+      - traefik.http.middlewares.pb-dashboard-slash.redirectregex.replacement=$${1}/_/
+      - traefik.http.services.pocketbase.loadbalancer.server.port=8090
 
 volumes:
   pb_dev_data:
