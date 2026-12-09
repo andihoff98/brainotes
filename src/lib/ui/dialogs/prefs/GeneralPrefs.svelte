@@ -2,11 +2,12 @@
   import Field from '../../Field.svelte';
   import NumberField from '../../NumberField.svelte';
   import SelectField from '../../SelectField.svelte';
+  import Slider from '../../Slider.svelte';
   import ToggleField from '../../ToggleField.svelte';
   import { connectBridge, disconnectBridge, setBridgePort } from '$lib/bridge/connection';
   import { bridge } from '$lib/bridge/state';
   import { PDF_LAYOUTS } from '$lib/pdf/layout';
-  import { preferences, setPreference, type Preferences } from '$lib/stores/preferences';
+  import { BUTTON_SCALE, preferences, setPreference, type Preferences } from '$lib/stores/preferences';
 
   const workspaces = [
     { value: 'notes', label: 'Notes' },
@@ -30,6 +31,32 @@
     onchange={(v) => setPreference('workspace', v as Preferences['workspace'])} />
 </Field>
 <p class="help">The workspace the app opens in. Ctrl+1, 2 and 3 switch between them at any time.</p>
+
+<h3 class="section">Buttons</h3>
+<Field label="Tool buttons">
+  <Slider
+    value={$preferences.railScale}
+    min={BUTTON_SCALE.min}
+    max={BUTTON_SCALE.max}
+    step={BUTTON_SCALE.step}
+    precision={2}
+    unit="×"
+    label="Scale of the tool buttons"
+    onchange={(v) => setPreference('railScale', v)} />
+</Field>
+<p class="help">Scales the tool buttons on the left. Bigger ones are easier to hit with a finger or a pen.</p>
+<Field label="Tool options">
+  <Slider
+    value={$preferences.optionsScale}
+    min={BUTTON_SCALE.min}
+    max={BUTTON_SCALE.max}
+    step={BUTTON_SCALE.step}
+    precision={2}
+    unit="×"
+    label="Scale of the tool options bar"
+    onchange={(v) => setPreference('optionsScale', v)} />
+</Field>
+<p class="help">Scales the bar above the page with the options of a tool, like the color and size of the pen.</p>
 
 <h3 class="section">PDFs</h3>
 <Field label="Dropped PDF">

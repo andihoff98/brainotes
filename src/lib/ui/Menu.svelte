@@ -110,6 +110,12 @@
     close();
   }
 
+  // a menu inside a bar scaled with css zoom: its left and top and its own sizes
+  // are in the zoomed pixels, the rects of the page in window pixels
+  function zoomOf(el: Element): number {
+    return (el as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+  }
+
   // pulled back inside the window instead of scrolling the page
   $effect(() => {
     if (!positioned || nested || !panel || !at) return;
@@ -123,14 +129,17 @@
   $effect(() => {
     if (positioned || !open || !panel || !root) return;
     const trigger = root.getBoundingClientRect();
-    const w = panel.offsetWidth;
-    const h = panel.offsetHeight;
+    const zoom = zoomOf(panel);
+    const w = panel.offsetWidth * zoom;
+    const h = panel.offsetHeight * zoom;
     let x = Math.min(trigger.left, window.innerWidth - w - MARGIN);
     x = Math.max(MARGIN, x);
     let y = trigger.bottom;
     if (y + h > window.innerHeight - MARGIN) {
       y = trigger.top - h >= MARGIN ? trigger.top - h : Math.max(MARGIN, window.innerHeight - h - MARGIN);
     }
+    x /= zoom;
+    y /= zoom;
     const now = untrack(() => anchorPos);
     if (!now || now.x !== x || now.y !== y) anchorPos = { x, y };
   });
@@ -145,14 +154,16 @@
     void scrolled;
     const row = el.parentElement?.getBoundingClientRect();
     if (!row) return;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+    const zoom = zoomOf(el);
+    const w = el.offsetWidth * zoom;
+    const h = el.offsetHeight * zoom;
     let x = row.right - 3;
     if (x + w > window.innerWidth - MARGIN) x = row.left - w + 3;
     x = Math.max(MARGIN, Math.min(x, window.innerWidth - w - MARGIN));
     let y = row.top - MARGIN;
     if (y + h > window.innerHeight - MARGIN) y = window.innerHeight - h - MARGIN;
-    y = Math.max(MARGIN, y);
+    y = Math.max(MARGIN, y) / zoom;
+    x /= zoom;
     const now = untrack(() => subPos);
     if (!now || now.index !== index || now.x !== x || now.y !== y) subPos = { index, x, y };
   });

@@ -23,14 +23,17 @@
   import { installBridge } from '$lib/bridge/connection';
   import { watchFullscreen } from '$lib/editor/present';
   import { MIN_LEFT, MIN_RIGHT, notebookName, notebookOpen, panels, starting, updatePanels } from '$lib/stores/app';
-  import { preferences } from '$lib/stores/preferences';
+  import { preferences, railMetrics } from '$lib/stores/preferences';
 
-  const RAIL = 34;
   const SPLITTER = 3;
   // the canvas is what this is all for, the panels give way before it does
   const MIN_CANVAS = 280;
 
   let mainWidth = $state(1200);
+
+  const rail = $derived(railMetrics($preferences.railScale));
+  const RAIL = $derived(rail.width);
+  const buttonVars = $derived(`--rail-w: ${rail.width}px; --rail-btn: ${rail.button}px`);
 
   const commands = $derived(buildCommands($preferences.tools));
 
@@ -81,7 +84,7 @@
   <title>{$notebookOpen ? `braiNOTES | ${$notebookName}` : 'braiNOTES'}</title>
 </svelte:head>
 
-<div class="app">
+<div class="app" style={buttonVars}>
   <TopBar />
 
   {#if $notebookOpen}

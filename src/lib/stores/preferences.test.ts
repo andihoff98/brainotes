@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPreferences, mergePreferences } from './preferences';
+import { defaultPreferences, mergePreferences, railMetrics } from './preferences';
 
 // the favourite pens as they were saved before version 2
 const OLD_PENS = [
@@ -28,6 +28,16 @@ describe('mergePreferences', () => {
     expect(mergePreferences({}).inkTrail).toBe(true);
     expect(mergePreferences({ inkTrail: false }).inkTrail).toBe(false);
     expect(mergePreferences({ inkTrail: 'no' }).inkTrail).toBe(true);
+  });
+
+  it('scales the tool buttons and the tool options apart, by 1 to 2.5', () => {
+    expect(mergePreferences({}).railScale).toBe(1);
+    expect(mergePreferences({}).optionsScale).toBe(1);
+    const merged = mergePreferences({ railScale: 1.35, optionsScale: 2 });
+    expect(merged.railScale).toBe(1.35);
+    expect(merged.optionsScale).toBe(2);
+    expect(mergePreferences({ railScale: 0.2, optionsScale: 9 })).toMatchObject({ railScale: 1, optionsScale: 2.5 });
+    expect(mergePreferences({ railScale: 'big' }).railScale).toBe(1);
   });
 
   it('has the pen diagnostics off until they are switched on', () => {
@@ -125,5 +135,28 @@ describe('mergePreferences', () => {
     expect(mergePreferences({ paper: { style: 'dots', spacing: 20, color: 'white', size: 'a4' } }).paper.spacing).toBe(20);
     const saved = { style: 'dots', spacing: 24, color: 'white', size: 'a4' };
     expect(mergePreferences({ paper: saved, version: 2 }).paper.spacing).toBe(24);
+  });
+});
+
+describe('rail metrics', () => {
+  it('are the normal sizes at 1', () => {
+    expect(railMetrics(1)).toEqual({ width: 34, button: 26, icon: 15 });
+  });
+
+  it('grow with the scale', () => {
+    let rail = railMetrics(1);
+    for (let scale = 1.25; scale <= 2.5; scale += 0.25) {
+      const next = railMetrics(scale);
+      for (const key of Object.keys(rail) as (keyof typeof rail)[]) expect(next[key]).toBeGreaterThan(rail[key]);
+      rail = next;
+    }
+  });
+
+  it('keep a tool button and its icon inside the rail', () => {
+    for (let scale = 1; scale <= 2.5; scale += 0.05) {
+      const rail = railMetrics(scale);
+      expect(rail.button).toBeLessThan(rail.width);
+      expect(rail.icon).toBeLessThan(rail.button);
+    }
   });
 });
