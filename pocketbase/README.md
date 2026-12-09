@@ -12,8 +12,8 @@ Use Docker, see [docs/DEPLOY.md](../docs/DEPLOY.md): `compose.dev.yaml` for deve
 against.
 
 The app looks for the server under its own address, at `/api/`. Whatever serves the app
-has to pass `/api/` (and `/_/` for the dashboard) on to PocketBase. `docker/web.Caddyfile`
-does that, and so does `pnpm dev`.
+has to pass `/api/` (and `/_/` for the dashboard) on to PocketBase. Traefik in
+`compose.yaml` and `compose.dev.yaml` does that, and so does `pnpm dev`.
 
 On its first start PocketBase applies the migrations in `pb_migrations/`, which add
 the collections, and loads the hooks in `pb_hooks/`.
