@@ -3,13 +3,13 @@
 #   DOMAIN=notes.example.com
 #   PB_ADMIN_EMAIL=you@example.com
 #   PB_ADMIN_PASSWORD=a long password
+#   BRAINOTES_VERSION=1.2.3   (optional, a release to stay on; latest when left out)
+# the images are the releases from ghcr.io, built by .github/workflows/release.yml
 name: brainotes
 
 services:
   web:
-    build:
-      context: .
-      dockerfile: docker/web.Dockerfile
+    image: ghcr.io/andihoff98/brainotes-web:${BRAINOTES_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       pocketbase:
@@ -26,7 +26,7 @@ services:
       - caddy_config:/config
 
   pocketbase:
-    build: ./pocketbase
+    image: ghcr.io/andihoff98/brainotes-pocketbase:${BRAINOTES_VERSION:-latest}
     restart: unless-stopped
     environment:
       PB_ADMIN_EMAIL: ${PB_ADMIN_EMAIL:?set PB_ADMIN_EMAIL in .env}
