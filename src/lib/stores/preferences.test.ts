@@ -30,6 +30,11 @@ describe('mergePreferences', () => {
     expect(mergePreferences({ inkTrail: 'no' }).inkTrail).toBe(true);
   });
 
+  it('starts out of fullscreen until it is switched on', () => {
+    expect(mergePreferences({}).startFullscreen).toBe(false);
+    expect(mergePreferences({ startFullscreen: true }).startFullscreen).toBe(true);
+  });
+
   it('scales the tool buttons and the tool options apart, by 1 to 2.5', () => {
     expect(mergePreferences({}).railScale).toBe(1);
     expect(mergePreferences({}).optionsScale).toBe(1);

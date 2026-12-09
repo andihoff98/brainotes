@@ -19,6 +19,8 @@ export interface PenPreset {
 
 export interface Preferences {
   workspace: 'notes' | 'study' | 'board';
+  // the app goes fullscreen when it opens, or at the first tap or key if the browser wants a gesture first
+  startFullscreen: boolean;
   pdfDrop: 'ask' | 'reference' | 'notebook';
   // how write on it lays out a pdf page: alone, or with room below or beside it
   pdfLayout: PdfLayout;
@@ -55,6 +57,7 @@ export const PEN_TYPES: PenType[] = ['ballpoint', 'fountain', 'marker', 'pencil'
 export function defaultPreferences(): Preferences {
   return {
     workspace: 'notes',
+    startFullscreen: false,
     pdfDrop: 'ask',
     pdfLayout: 'full',
     tools: {

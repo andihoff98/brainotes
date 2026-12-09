@@ -31,6 +31,16 @@
     onchange={(v) => setPreference('workspace', v as Preferences['workspace'])} />
 </Field>
 <p class="help">The workspace the app opens in. Ctrl+1, 2 and 3 switch between them at any time.</p>
+<Field label="Fullscreen">
+  <ToggleField
+    value={$preferences.startFullscreen}
+    label="Start in fullscreen"
+    onchange={(v) => setPreference('startFullscreen', v)} />
+</Field>
+<p class="help">
+  Opens the app in fullscreen. Most browsers only allow that after you touch the page, so it goes fullscreen with your first tap, click or
+  key. Escape leaves it as usual.
+</p>
 
 <h3 class="section">Buttons</h3>
 <Field label="Tool buttons">
