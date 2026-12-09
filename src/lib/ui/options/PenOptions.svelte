@@ -1,12 +1,12 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
   import Menu from '../Menu.svelte';
+  import NumberField from '../NumberField.svelte';
   import SelectField from '../SelectField.svelte';
-  import Slider from '../Slider.svelte';
   import PenChips from './PenChips.svelte';
   import SwatchRow from './SwatchRow.svelte';
   import { HIGHLIGHTER_COLORS, INK_COLORS } from '$lib/editor/colors';
-  import { addFavourite, makeDefaultPen, PEN_TYPE_OPTIONS } from '$lib/editor/pens';
+  import { addFavourite, HIGHLIGHTER_SIZES, makeDefaultPen, PEN_SIZES, PEN_TYPE_OPTIONS, stepSize } from '$lib/editor/pens';
   import { activeTool, currentPen, dialog, setToolOption, toolOptions, type MenuItem } from '$lib/stores/app';
   import type { PenType } from '$lib/stores/preferences';
 
@@ -28,6 +28,8 @@
     setToolOption(marker ? 'highlighterColor' : 'penColor', color);
   }
 
+  const sizes = $derived(marker ? HIGHLIGHTER_SIZES : PEN_SIZES);
+
   function setSize(size: number) {
     setToolOption(marker ? 'highlighterSize' : 'penSize', size);
   }
@@ -46,11 +48,32 @@
 <span class="sep"></span>
 <span class="label">size</span>
 <div class="size">
-  {#if marker}
-    <Slider value={pen.size} min={6} max={40} step={1} precision={0} label="Highlighter size" onchange={setSize} />
-  {:else}
-    <Slider value={pen.size} min={0.5} max={12} step={0.5} precision={1} label="Pen size" onchange={setSize} />
-  {/if}
+  <button
+    class="icon-btn"
+    onclick={() => setSize(stepSize(pen.size, -1, sizes))}
+    disabled={pen.size <= sizes.min}
+    title="Thinner"
+    aria-label="Smaller size">
+    <Icon name="minus" size={14} />
+  </button>
+  <div class="size-value">
+    <NumberField
+      value={pen.size}
+      min={sizes.min}
+      max={sizes.max}
+      step={sizes.step}
+      precision={sizes.precision}
+      label={marker ? 'Highlighter size' : 'Pen size'}
+      onchange={setSize} />
+  </div>
+  <button
+    class="icon-btn"
+    onclick={() => setSize(stepSize(pen.size, 1, sizes))}
+    disabled={pen.size >= sizes.max}
+    title="Thicker"
+    aria-label="Bigger size">
+    <Icon name="plus" size={14} />
+  </button>
 </div>
 <span class="sep"></span>
 <div class="type">
@@ -81,8 +104,14 @@
   }
 
   .size {
-    width: 140px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
     flex-shrink: 0;
+  }
+
+  .size-value {
+    width: 50px;
   }
 
   .type {
@@ -101,8 +130,17 @@
     flex-shrink: 0;
   }
 
-  .icon-btn:hover {
+  .size .icon-btn {
+    margin-left: 0;
+  }
+
+  .icon-btn:hover:not(:disabled) {
     background: var(--bg-hover);
     color: var(--text-primary);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 </style>
