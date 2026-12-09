@@ -23,7 +23,8 @@ You need Docker with the compose plugin (`docker compose version` prints a versi
 | `docker/web.Caddyfile` | the Caddy setup of that image: plain http on port 80, or https for `SITE_ADDRESS` |
 | `compose.dev.yaml` | development: the built app on `localhost:8080`, the server on `localhost:8090` |
 | `compose.test.yaml` | a throwaway server for `pnpm test:server`, data in memory only |
-| `compose.yaml` | production: the app and the server under one domain, with https |
+| `compose.yaml` | production: the app and the server under one domain, with https, from the released images |
+| `.github/workflows/release.yml` | releases from `main` and pushes the images `ghcr.io/andihoff98/brainotes-web` and `ghcr.io/andihoff98/brainotes-pocketbase` |
 
 ## Accounts
 
@@ -117,19 +118,22 @@ You need:
 - a machine with Docker and ports 80 and 443 open
 - a domain name that points to it, for example `notes.example.com`
 
-1. Copy the repository to the server. The app is built there, from this checkout.
-2. Make a `.env` file next to `compose.yaml`:
+1. Copy `compose.yaml` to the server. Nothing is built there: it pulls the released
+   images from ghcr.io.
+2. Make a `.env` file next to it:
 
    ```bash
    DOMAIN=notes.example.com
    PB_ADMIN_EMAIL=you@example.com
    PB_ADMIN_PASSWORD=a-long-random-password
+   # optional: stay on one release instead of the latest
+   BRAINOTES_VERSION=1.2.3
    ```
 
 3. Start it:
 
    ```bash
-   docker compose up --build -d
+   docker compose up -d
    ```
 
    Caddy gets a certificate from Let's Encrypt on the first request.
@@ -143,14 +147,29 @@ PocketBase isn't published on a port of its own. Only the `web` container reache
 ### Updating
 
 ```bash
-git pull
-docker compose up --build -d
+docker compose pull
+docker compose up -d
 ```
 
-This builds the app again, and new migrations run when the server starts. Open tabs pick
-up the new build on their next navigation. To move to a newer PocketBase, raise
-`PB_VERSION` in `pocketbase/Dockerfile`. Read its changelog first, then run
-`pnpm test:server` before deploying.
+This fetches the newest release, or the one `BRAINOTES_VERSION` names, and new
+migrations run when the server starts. Open tabs pick up the new build on their next
+navigation. A new major version (`2.0.0` after `1.x`) has breaking changes, read its
+release notes on GitHub first. To move to a newer PocketBase, raise `PB_VERSION` in
+`pocketbase/Dockerfile`. Read its changelog first, then run `pnpm test:server` before
+merging.
+
+### Releases
+
+Every push to `main` runs `.github/workflows/release.yml`. After the tests,
+semantic-release reads the commit messages since the last tag:
+- `fix:` and `perf:` make a patch release, `1.2.3` → `1.2.4`
+- `feat:` makes a minor release, `1.2.3` → `1.3.0`
+- `feat!:`, `fix!:` or a `BREAKING CHANGE:` footer make a major release, `1.2.3` → `2.0.0`
+- anything else (`chore:`, `docs:`, `refactor:`, `test:`) makes no release
+
+A release gets the tag `vX.Y.Z` and a GitHub release with the notes. Both images are then
+pushed tagged `X.Y.Z`, `X.Y`, `X` and `latest`. The images are public packages on
+ghcr.io; if they are private, run `docker login ghcr.io` on the server first.
 
 ### Backups
 

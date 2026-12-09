@@ -1,6 +1,6 @@
 # Security
 
-Everything in braiNOTES runs in your browser. No server of mine sees your notes. Nothing is uploaded. One request goes to another server and that is the whole list: the fonts, from Google Fonts as the page loads. It never carries your notes. The site itself is served by GitHub Pages, and an open tab asks it about once a minute whether a new version is out. There is no backend, no API, no account, no telemetry and no error reporting.
+Everything in braiNOTES runs in your browser. No server of mine sees your notes. Nothing is uploaded. One request goes to another server and that is the whole list: the fonts, from Google Fonts as the page loads. It never carries your notes. The site itself is served by whoever hosts it, and an open tab asks that server about once a minute whether a new version is out. There is no backend, no API, no account, no telemetry and no error reporting.
 
 PDFs are read by pdf.js in a web worker, pictures are decoded by the browser, and a `.brainotes` file is unzipped in the tab with fflate. There are no shell commands, no `exec`, nothing that runs outside the tab.
 
