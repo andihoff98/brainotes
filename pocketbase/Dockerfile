@@ -1,12 +1,13 @@
 # the brainotes sync server: pocketbase with the migrations and hooks of this folder
+# pocketbase moved off github, the releases are at https://ganigeorgiev.com/pocketbase/pocketbase/releases
 FROM alpine:3.22
 
-ARG PB_VERSION=0.40.6
+ARG PB_VERSION=0.43.1
 # set by buildx for the platform being built, amd64 or arm64
 ARG TARGETARCH=amd64
 
 RUN apk add --no-cache ca-certificates unzip wget \
-  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" -O /tmp/pb.zip \
+  && wget -q "https://ganigeorgiev.com/meta/pocketbase/pocketbase/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" -O /tmp/pb.zip \
   && unzip /tmp/pb.zip pocketbase -d /usr/local/bin \
   && rm /tmp/pb.zip \
   && apk del unzip

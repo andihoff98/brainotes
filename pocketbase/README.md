@@ -8,7 +8,7 @@ and a password and only ever sees their own notebooks.
 ## Run it
 
 Use Docker, see [docs/DEPLOY.md](../docs/DEPLOY.md): `compose.dev.yaml` for development,
-`compose.yaml` for production. The image pins PocketBase 0.40.6, which the tests run
+`compose.yaml` for production. The image pins PocketBase 0.43.1, which the tests run
 against.
 
 The app looks for the server under its own address, at `/api/`. Whatever serves the app
