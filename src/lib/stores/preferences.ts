@@ -8,6 +8,7 @@ export type PaperStyle = 'blank' | 'lines' | 'grid' | 'dots';
 export type PaperColor = 'white' | 'cream' | 'dark';
 export type PageSize = 'a4' | 'letter' | 'wide';
 export type PdfLayout = 'full' | 'below' | 'beside';
+export type PenButton = 'eraser' | 'select' | 'off';
 
 export interface PenPreset {
   id: string;
@@ -30,6 +31,8 @@ export interface Preferences {
   pressureScale: number;
   smoothing: number;
   holdToSnap: boolean;
+  // the tool a stroke with the pen's side button held uses, off writes on with the pen
+  penButton: PenButton;
   // the system draws the newest bit of a pen line ahead of the page
   inkTrail: boolean;
   // a small box on the canvas with what the pen and the browser report
@@ -75,6 +78,7 @@ export function defaultPreferences(): Preferences {
     pressureScale: 1,
     smoothing: 0.5,
     holdToSnap: true,
+    penButton: 'eraser',
     inkTrail: true,
     penDiagnostics: false,
     bridge: false,
@@ -157,6 +161,7 @@ export function mergePreferences(stored: unknown): Preferences {
   merged.pdfLayout = oneOf(merged.pdfLayout, ['full', 'below', 'beside'], defaults.pdfLayout);
   merged.paper.style = oneOf(merged.paper.style, ['blank', 'lines', 'grid', 'dots'], defaults.paper.style);
   merged.paper.color = oneOf(merged.paper.color, ['white', 'cream', 'dark'], defaults.paper.color);
+  merged.penButton = oneOf(merged.penButton, ['eraser', 'select', 'off'], defaults.penButton);
   merged.paper.size = oneOf(merged.paper.size, ['a4', 'letter', 'wide'], defaults.paper.size);
   // a stored style without a step gets the step of that style
   if (!isObject(stored.paper) || typeof stored.paper.spacing !== 'number') {

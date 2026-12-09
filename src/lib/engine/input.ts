@@ -1,6 +1,6 @@
 import { clampZoom, type Camera } from './camera';
 import { askTrail, dropTrail, trailFrom } from './ink';
-import { penStats, statsDown, statsSample } from './stats';
+import { penStats, statsDown, statsEvent, statsSample } from './stats';
 import type { PointerKind, Sample, Tool } from './tools/tool';
 import type { CanvasView } from './view';
 
@@ -11,6 +11,9 @@ let liftedAt = 0;
 const TRACK = 100;
 // px per ms, a slower lift just stops
 const MIN_FLING = 0.3;
+// a pen stroke without pressure is the side button once it went this many samples or css px
+const HOLD_SAMPLES = 4;
+const HOLD_PX = 4;
 
 // heavy work (pdf pages, far tiles, thumbnails, saving) waits while this is true
 export function penIsDown(): boolean {
@@ -24,7 +27,10 @@ export function penBusy(pause: number): boolean {
 
 export interface InputTools {
   pick: () => Tool | null;
+  // the eraser end of the pen
   eraser: Tool;
+  // the tool of the pen's side button, null when the button does nothing
+  button: () => Tool | null;
   hand: Tool;
 }
 
@@ -33,6 +39,21 @@ export interface InputHooks {
   fingerDraws: () => boolean;
   // the system draws the newest bit of a pen line, see ink.ts
   inkTrail?: () => boolean;
+  // a stroke starts with this tool
+  started?: (tool: Tool) => void;
+}
+
+// a pen stroke that came down without pressure. the side button of some pens, like the
+// s pen, sends buttons 1 like a normal write and only the pressure, which stays 0, tells
+// it apart. the samples wait here until it is clear which tool gets them
+interface Pending {
+  id: number;
+  kind: PointerKind;
+  down: PointerEvent;
+  samples: Sample[];
+  raw: boolean;
+  // it began with a move that had a button pressed, no pointerdown came, see onmove
+  noDown: boolean;
 }
 
 interface Gesture {
@@ -48,7 +69,8 @@ function kindOf(e: PointerEvent): PointerKind {
 }
 
 export class Input {
-  private active: { id: number; tool: Tool; kind: PointerKind } | null = null;
+  private active: { id: number; tool: Tool; kind: PointerKind; noDown: boolean } | null = null;
+  private pending: Pending | null = null;
   private touches = new Map<number, { x: number; y: number }>();
   private gesture: Gesture | null = null;
   // recent finger positions, for the fling speed
@@ -94,11 +116,12 @@ export class Input {
     dropTrail(el);
     this.active?.tool.cancel();
     this.active = null;
+    this.pending = null;
     drawing = false;
   }
 
   toolChanged() {
-    if (this.active) return;
+    if (this.active || this.pending) return;
     if (this.view.tool) {
       this.view.tool.hover?.(null);
       this.view.tool = null;
@@ -125,6 +148,7 @@ export class Input {
   }
 
   private ondown = (e: PointerEvent) => {
+    if (penStats.on) statsEvent(e);
     const kind = kindOf(e);
     this.hooks.kind?.(kind);
     this.view.settle();
@@ -136,7 +160,7 @@ export class Input {
     if (kind === 'touch') {
       this.touches.set(e.pointerId, { x: e.clientX - this.view.left, y: e.clientY - this.view.top });
       // a palm resting while the pen writes
-      if (this.active && this.active.kind !== 'touch') return;
+      if ((this.active && this.active.kind !== 'touch') || this.pending) return;
       if (!this.hooks.fingerDraws() || this.touches.size > 1) {
         // a second finger turns a finger stroke into a pinch
         if (this.active) {
@@ -154,30 +178,83 @@ export class Input {
       this.gesture = null;
       this.track = [];
     }
-    if (this.active || this.gesture) return;
+    if (this.active || this.pending || this.gesture) return;
 
     let tool: Tool | null;
     if (e.button === 1) tool = this.tools.hand;
     else if (kind === 'mouse' && e.button !== 0) return;
-    else if (kind === 'pen' && (e.button === 5 || e.button === 2 || e.buttons & 32 || e.buttons & 2)) {
-      // the eraser end of the pen or the barrel button
-      tool = this.tools.eraser;
+    else if (kind === 'pen' && (e.button === 5 || e.buttons & 32)) tool = this.tools.eraser;
+    else if (kind === 'pen' && (e.button === 2 || e.buttons & 2)) tool = this.tools.button() ?? this.tools.pick();
+    else if (kind === 'pen' && e.pressure === 0 && this.tools.button()) {
+      this.hold(e, kind);
+      return;
     } else tool = this.tools.pick();
     if (!tool) return;
+    this.start(e, tool, kind, this.sample(e));
+  };
 
+  private start(e: PointerEvent, tool: Tool, kind: PointerKind, first: Sample, noDown = false) {
     e.preventDefault();
     this.capture(e.pointerId);
     if (this.view.tool && this.view.tool !== tool) this.view.tool.hover?.(null);
-    this.active = { id: e.pointerId, tool, kind };
+    this.active = { id: e.pointerId, tool, kind, noDown };
     this.rawSeen = false;
     this.trailing = false;
     drawing = tool !== this.tools.hand;
     this.view.tool = tool;
+    this.hooks.started?.(tool);
     if (kind === 'pen' && this.hooks.inkTrail?.()) askTrail(this.view.live);
-    if (penStats.on) statsDown(e.pointerType, e.timeStamp, e.pressure);
-    tool.down(this.sample(e), kind);
+    if (penStats.on) statsDown(e.pointerType, e.timeStamp, first.pressure);
+    tool.down(first, kind);
     this.drawn(e, tool);
-  };
+  }
+
+  // nothing reaches a tool before the stroke is told apart, so no ink is drawn and taken back
+  private hold(e: PointerEvent, kind: PointerKind, noDown = false) {
+    e.preventDefault();
+    this.capture(e.pointerId);
+    this.pending = { id: e.pointerId, kind, down: e, samples: [this.sample(e)], raw: false, noDown };
+    drawing = true;
+  }
+
+  // undefined while it is not clear yet
+  private verdict(p: Pending): Tool | null | undefined {
+    const list = p.samples;
+    if (list.some((s) => s.pressure > 0)) return this.tools.pick();
+    const first = list[0];
+    const last = list[list.length - 1];
+    if (list.length >= HOLD_SAMPLES || Math.hypot(last.x - first.x, last.y - first.y) >= HOLD_PX) {
+      return this.tools.button();
+    }
+    return undefined;
+  }
+
+  private decide(e: PointerEvent) {
+    const p = this.pending;
+    if (!p) return;
+    const list = e.getCoalescedEvents?.();
+    for (const c of list && list.length > 0 ? list : [e]) {
+      if (c.buttons !== 0) p.samples.push(this.sample(c));
+    }
+    const tool = this.verdict(p);
+    if (tool !== undefined) this.resolve(p, tool, e);
+  }
+
+  // the held samples go to the tool as if it had them from the start
+  private resolve(p: Pending, tool: Tool | null, e: PointerEvent) {
+    this.pending = null;
+    if (!tool) {
+      drawing = false;
+      return;
+    }
+    this.start(p.down, tool, p.kind, p.samples[0], p.noDown);
+    this.rawSeen = p.raw;
+    for (const s of p.samples.slice(1)) {
+      tool.move(s);
+      if (penStats.on) statsSample(s.time, s.pressure);
+    }
+    if (e !== p.down) this.drawn(e, tool);
+  }
 
   // the last sample given to the tool, the line is drawn up to it. a pen that left
   // the glass can still send a few hover samples (no buttons) before its up, those are
@@ -203,7 +280,23 @@ export class Input {
     if (style) this.trailing = trailFrom(e, style.color, style.diameter);
   }
 
+  // a stroke that began without a pointerdown ends once the button is let go
+  private released(e: PointerEvent): boolean {
+    const stroke = this.pending ?? this.active;
+    if (!stroke?.noDown || e.pointerId !== stroke.id || e.buttons !== 0) return false;
+    this.finish(e, false);
+    return true;
+  }
+
   private onraw = (e: PointerEvent) => {
+    if (this.released(e)) return;
+    const p = this.pending;
+    if (p && e.pointerId === p.id) {
+      p.raw = true;
+      penStats.rawUsed = true;
+      this.decide(e);
+      return;
+    }
     const active = this.active;
     if (active && e.pointerId === active.id) {
       this.rawSeen = true;
@@ -214,9 +307,16 @@ export class Input {
   };
 
   private onmove = (e: PointerEvent) => {
+    if (penStats.on) statsEvent(e);
+    if (this.released(e)) return;
     if (this.touches.has(e.pointerId)) {
       this.touches.set(e.pointerId, { x: e.clientX - this.view.left, y: e.clientY - this.view.top });
       if (this.gesture) this.moveGesture();
+    }
+    const p = this.pending;
+    if (p) {
+      if (e.pointerId === p.id && !p.raw) this.decide(e);
+      return;
     }
     const active = this.active;
     if (active) {
@@ -239,6 +339,13 @@ export class Input {
       return;
     }
     if (this.gesture || e.pointerType === 'touch') return;
+    // some pens, like the s pen on android, send the stroke made with the side button held
+    // as moves with buttons and no pressure, without a pointerdown before them
+    if (e.pointerType === 'pen' && e.buttons !== 0 && e.pressure === 0 && this.tools.button()) {
+      this.view.tool?.hover?.(null);
+      this.hold(e, 'pen', true);
+      return;
+    }
     // the eraser shows its circle before it touches anything
     const tool = this.tools.pick();
     if (tool?.hover) {
@@ -257,6 +364,16 @@ export class Input {
         if (!cancel) this.flingOut();
       }
     }
+    const p = this.pending;
+    if (p && e.pointerId === p.id) {
+      // a tap with the side button, or a stroke cut off before anything was drawn
+      if (cancel) {
+        this.pending = null;
+        drawing = false;
+        return;
+      }
+      this.resolve(p, this.tools.button(), p.down);
+    }
     const active = this.active;
     if (!active || e.pointerId !== active.id) return;
     this.active = null;
@@ -267,11 +384,24 @@ export class Input {
     else active.tool.up(cancel ? undefined : this.sample(e));
   }
 
-  private onup = (e: PointerEvent) => this.finish(e, false);
+  private onup = (e: PointerEvent) => {
+    if (penStats.on) statsEvent(e);
+    this.finish(e, false);
+  };
 
-  private oncancel = (e: PointerEvent) => this.finish(e, true);
+  private oncancel = (e: PointerEvent) => {
+    if (penStats.on) statsEvent(e);
+    this.finish(e, true);
+  };
 
   private onleave = (e: PointerEvent) => {
+    if (penStats.on) statsEvent(e);
+    // a stroke without a pointerdown gets no pointerup either
+    const stroke = this.pending ?? this.active;
+    if (stroke?.noDown && e.pointerId === stroke.id) {
+      this.finish(e, false);
+      return;
+    }
     if (this.active || e.pointerType === 'touch') return;
     this.view.tool?.hover?.(null);
   };

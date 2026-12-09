@@ -16,7 +16,7 @@ shows up where the palm rests. A short screen recording says more than words her
 **Which pen and settings?**
 
 The pen (ballpoint, fountain pen, marker, pencil, highlighter) and its size, and what is set
-under Preferences, Input: finger draws, pressure, smoothing, system ink trail.
+under Preferences, Input: finger draws, pressure, smoothing, pen button, system ink trail.
 
 **Browser and system**
 

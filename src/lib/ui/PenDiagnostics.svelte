@@ -35,6 +35,7 @@
       const trail = !ink ? 'not in this browser' : !$preferences.inkTrail ? 'off' : s.trailReady ? 'active' : 'asked, not active';
       const next = [
         `pointer      ${s.kind || '-'}`,
+        `last event   ${s.event || '-'}`,
         `rawupdate    ${!s.rawThere ? 'not in this browser' : s.rawUsed ? 'in use' : 'not used'}`,
         `events/s     ${rate(s.events, ms)}`,
         `samples/s    ${rate(s.samples, ms)} with coalesced`,

@@ -26,8 +26,14 @@ export const penStats = {
   pMin: 1,
   pMax: 0,
   drawMs: 0,
-  draws: 0
+  draws: 0,
+  // the last pointer event on the canvas as it came, hover moves too
+  event: ''
 };
+
+export function statsEvent(e: PointerEvent) {
+  penStats.event = `${e.type.replace('pointer', '')} ${e.pointerType} b${e.button} bs${e.buttons} p${e.pressure.toFixed(2)}`;
+}
 
 export function statsDown(kind: string, time: number, pressure: number) {
   const s = penStats;

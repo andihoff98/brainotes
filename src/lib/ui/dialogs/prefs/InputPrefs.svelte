@@ -1,8 +1,15 @@
 <script lang="ts">
   import Field from '../../Field.svelte';
+  import SelectField from '../../SelectField.svelte';
   import Slider from '../../Slider.svelte';
   import ToggleField from '../../ToggleField.svelte';
-  import { preferences, setPreference } from '$lib/stores/preferences';
+  import { preferences, setPreference, type PenButton } from '$lib/stores/preferences';
+
+  const buttonTools = [
+    { value: 'eraser', label: 'Eraser' },
+    { value: 'select', label: 'Lasso select' },
+    { value: 'off', label: 'Off' }
+  ];
 
   // smoothing is stored from 0 to 1, shown in percent
   function percent(value: number): number {
@@ -45,6 +52,14 @@
   <ToggleField value={$preferences.holdToSnap} label="Hold to snap shapes" onchange={(v) => setPreference('holdToSnap', v)} />
 </Field>
 <p class="help">Hold the pen still at the end of a stroke and it turns into a clean line, arrow, rectangle or ellipse.</p>
+<Field label="Pen button">
+  <SelectField
+    value={$preferences.penButton}
+    options={buttonTools}
+    label="Tool of the pen's side button"
+    onchange={(v) => setPreference('penButton', v as PenButton)} />
+</Field>
+<p class="help">A stroke made with the side button held uses this tool. Some pens, like the S Pen, send no pressure while the button is held, that is how the stroke is told apart.</p>
 <Field label="System ink trail">
   <ToggleField value={$preferences.inkTrail} label="System ink trail" onchange={(v) => setPreference('inkTrail', v)} />
 </Field>

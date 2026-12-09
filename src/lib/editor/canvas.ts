@@ -373,10 +373,15 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
     {
       pick: () => tools[tool] ?? null,
       eraser,
+      button: () => (prefs.penButton === 'eraser' ? eraser : prefs.penButton === 'select' ? sel : null),
       hand
     },
     {
       kind: (kind) => inputType.set(kind),
+      // a lasso drawn with the side button lets go once the pen writes again
+      started: (t) => {
+        if (t !== sel && tool !== 'select') sel.clear();
+      },
       fingerDraws: () => prefs.fingerDraws,
       inkTrail: () => prefs.inkTrail
     }

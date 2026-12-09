@@ -141,7 +141,7 @@ function onPage() {
   };
   const laser = new LaserTool(view as unknown as CanvasView, () => 0.5);
   const other: Tool = { down() {}, move() {}, up() {}, cancel() {} };
-  new Input(view as unknown as CanvasView, { pick: () => laser, eraser: other, hand: other }, { fingerDraws: () => false });
+  new Input(view as unknown as CanvasView, { pick: () => laser, eraser: other, button: () => other, hand: other }, { fingerDraws: () => false });
 
   let t = 0;
   // one millisecond at a time, a frame that is due runs right after the timers
