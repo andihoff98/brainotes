@@ -39,6 +39,7 @@ export async function readFile(file: File): Promise<PdfFile | null> {
     });
   } catch (err) {
     const locked = err instanceof Error && err.name === 'PasswordException';
+    if (!locked) console.warn(`${file.name} could not be read as a pdf`, err);
     addToast(locked ? `${file.name} is locked with a password` : `${file.name} could not be read as a pdf`, 'warning', 5000);
     return null;
   } finally {

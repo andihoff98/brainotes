@@ -58,6 +58,7 @@ const docs = new Map<string, Promise<PDFDocumentProxy>>();
 const sizes = new Map<string, Promise<PageSize[]>>();
 const parsed = new Map<string, number[]>();
 const failed = new Set<string>();
+const reading = new Set<string>();
 const cache = new ShotCache(CACHE_PIXELS, 8, 4);
 const queue = new RenderQueue<Job>();
 const running = new Map<string, Slot>();
@@ -167,14 +168,19 @@ export async function readPdf(blob: Blob, id: string, progress?: (done: number, 
   const doc = parse(blob);
   docs.set(id, doc);
   failed.delete(id);
+  // no notebook uses the file yet, keepPdfs must not close it under the read
+  reading.add(id);
   try {
-    await doc;
+    const list = doc.then((d) => readSizes(d, progress));
+    sizes.set(id, list);
+    return { id, pages: await list };
   } catch (err) {
-    docs.delete(id);
+    if (docs.get(id) === doc) docs.delete(id);
+    sizes.delete(id);
     throw err;
+  } finally {
+    reading.delete(id);
   }
-  const pages = await sizesOf(id, progress);
-  return { id, pages };
 }
 
 export async function openPdf(id: string): Promise<PdfFile> {
@@ -209,7 +215,7 @@ export function pdfText(id: string, page: number, container: HTMLElement, scale:
 // the files another notebook does not use are closed with their pictures
 export function keepPdfs(keep: Set<string>) {
   for (const id of [...docs.keys()]) {
-    if (keep.has(id)) continue;
+    if (keep.has(id) || reading.has(id)) continue;
     for (const [jobId, slot] of running) {
       if (jobId.startsWith(id + ':')) stop(jobId, slot);
     }
