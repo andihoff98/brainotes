@@ -36,7 +36,12 @@ sw.addEventListener('install', (event) => {
       const cache = await openCache(APP_CACHE);
       if (!cache) return;
       // one missing file must not stop the rest from being cached
-      await Promise.allSettled(PRECACHE.map((url) => cache.add(url).catch(() => {})));
+      await Promise.allSettled(
+        PRECACHE.map(async (url) => {
+          const response = await fetch(url);
+          if (response.ok && usable(new Request(url), response)) await cache.put(url, response);
+        }).map((p) => p.catch(() => {}))
+      );
     })()
   );
   sw.skipWaiting();
@@ -74,12 +79,19 @@ async function put(name: string, request: Request, response: Response) {
   }
 }
 
+// a script served with another type, as nginx once did for .mjs, can not load as a
+// module. such a copy is neither kept nor used, its name would keep it forever
+function usable(request: Request, response: Response): boolean {
+  if (!/\.m?js$/.test(new URL(request.url).pathname)) return true;
+  return /javascript/.test(response.headers.get('content-type') ?? '');
+}
+
 // an app file never changes under its name, the copy of its own build wins
 async function handleImmutable(request: Request): Promise<Response> {
   const hit = await caches.match(request).catch(() => undefined);
-  if (hit) return hit;
+  if (hit && usable(request, hit)) return hit;
   const response = await fetch(request);
-  if (response.ok) await put(APP_CACHE, request, response.clone());
+  if (response.ok && usable(request, response)) await put(APP_CACHE, request, response.clone());
   return response;
 }
 
