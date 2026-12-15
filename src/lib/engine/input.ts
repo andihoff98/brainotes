@@ -14,6 +14,12 @@ const MIN_FLING = 0.3;
 // a pen stroke without pressure is the side button once it went this many samples or css px
 const HOLD_SAMPLES = 4;
 const HOLD_PX = 4;
+// css px across, a touch this big is the side of a hand and not a finger
+const PALM_PX = 64;
+// ms after the pen lifted, a hand that lands now is still the writing hand
+const AFTER_PEN = 100;
+// ms a hovering pen counts as near without a new sample, in case its leave never comes
+const HOVER_KEEP = 150;
 
 // heavy work (pdf pages, far tiles, thumbnails, saving) waits while this is true
 export function penIsDown(): boolean {
@@ -64,6 +70,11 @@ interface Gesture {
   dist: number;
 }
 
+// browsers that do not know the size of a contact give 0 or 1
+function isPalm(e: PointerEvent): boolean {
+  return Math.max(e.width || 0, e.height || 0) >= PALM_PX;
+}
+
 function kindOf(e: PointerEvent): PointerKind {
   return e.pointerType === 'pen' || e.pointerType === 'touch' ? e.pointerType : 'mouse';
 }
@@ -73,6 +84,13 @@ export class Input {
   private pending: Pending | null = null;
   private touches = new Map<number, { x: number; y: number }>();
   private gesture: Gesture | null = null;
+  // the touches down now are a hand resting to write, they move nothing until all of them lift
+  private palm = false;
+  // the camera when the first of the touches came, a palm puts it back
+  private before: Camera | null = null;
+  // the pen is over the glass, the hand that holds it is close too
+  private penHover = false;
+  private penAt = -Infinity;
   // recent finger positions, for the fling speed
   private track: { x: number; y: number; t: number }[] = [];
   private raw: boolean;
@@ -157,10 +175,17 @@ export class Input {
     // text selected on the side lets go, a copy now takes the selected ink
     document.getSelection()?.removeAllRanges();
 
+    if (kind === 'pen') this.penAt = e.timeStamp;
+
     if (kind === 'touch') {
+      if (this.touches.size === 0) {
+        this.palm = false;
+        this.before = { ...this.view.cam };
+      }
       this.touches.set(e.pointerId, { x: e.clientX - this.view.left, y: e.clientY - this.view.top });
-      // a palm resting while the pen writes
-      if ((this.active && this.active.kind !== 'touch') || this.pending) return;
+      // a palm resting while the pen writes, hovers or just lifted
+      if (!this.palm && (this.penNear(e.timeStamp) || isPalm(e))) this.toPalm();
+      if (this.palm || (this.active && this.active.kind !== 'touch')) return;
       if (!this.hooks.fingerDraws() || this.touches.size > 1) {
         // a second finger turns a finger stroke into a pinch
         if (this.active) {
@@ -173,11 +198,9 @@ export class Input {
         return;
       }
     }
-    // the pen wins over a palm or a finger that rests on the page
-    if (kind !== 'touch' && this.gesture) {
-      this.gesture = null;
-      this.track = [];
-    }
+    // the pen wins over a palm or a finger that rests on the page, and what the palm
+    // moved before the pen came is taken back
+    if (kind !== 'touch' && this.touches.size > 0 && !this.palm) this.toPalm();
     if (this.active || this.pending || this.gesture) return;
 
     let tool: Tool | null;
@@ -308,9 +331,15 @@ export class Input {
 
   private onmove = (e: PointerEvent) => {
     if (penStats.on) statsEvent(e);
+    if (e.pointerType === 'pen') {
+      this.penAt = e.timeStamp;
+      if (e.buttons === 0) this.penHover = true;
+    }
     if (this.released(e)) return;
     if (this.touches.has(e.pointerId)) {
       this.touches.set(e.pointerId, { x: e.clientX - this.view.left, y: e.clientY - this.view.top });
+      // a hand lands with its edge first and grows
+      if (!this.palm && isPalm(e)) this.toPalm();
       if (this.gesture) this.moveGesture();
     }
     const p = this.pending;
@@ -356,6 +385,9 @@ export class Input {
   };
 
   private finish(e: PointerEvent, cancel: boolean) {
+    if (e.pointerType === 'pen') this.penAt = e.timeStamp;
+    // the system cancels a touch it took for a palm
+    if (cancel && e.pointerType === 'touch' && this.touches.has(e.pointerId) && !this.palm) this.toPalm();
     if (this.touches.delete(e.pointerId) && this.gesture) {
       if (this.touches.size > 0) {
         this.startGesture();
@@ -396,6 +428,7 @@ export class Input {
 
   private onleave = (e: PointerEvent) => {
     if (penStats.on) statsEvent(e);
+    if (e.pointerType === 'pen') this.penHover = false;
     // a stroke without a pointerdown gets no pointerup either
     const stroke = this.pending ?? this.active;
     if (stroke?.noDown && e.pointerId === stroke.id) {
@@ -434,6 +467,28 @@ export class Input {
     if (stepped) this.view.glide(-dx, -dy);
     else this.view.panBy(-dx, -dy);
   };
+
+  private penNear(now: number): boolean {
+    if (this.pending || this.active?.kind === 'pen') return true;
+    const since = now - this.penAt;
+    return since < AFTER_PEN || (this.penHover && since < HOVER_KEEP);
+  }
+
+  // the touches turn out to be a hand: a pinch or a finger stroke they began is dropped
+  // and the page goes back to where it was before they came
+  private toPalm() {
+    this.palm = true;
+    if (this.active?.kind === 'touch') {
+      this.active.tool.cancel();
+      this.active = null;
+      drawing = false;
+    }
+    if (this.gesture) {
+      this.gesture = null;
+      this.track = [];
+      if (this.before) this.view.setCamera(this.before);
+    }
+  }
 
   private centre(): { x: number; y: number; dist: number } {
     const pts = [...this.touches.values()].slice(0, 2);
