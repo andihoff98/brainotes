@@ -52,6 +52,10 @@ export interface Preferences {
 
 const STORAGE_KEY = 'brainotes-preferences';
 
+// how far the buttons can be scaled, a factor of the normal size. up here: the store
+// below reads the saved preferences while this module loads, and they are clamped to it
+export const BUTTON_SCALE = { min: 1, max: 2.5, step: 0.05 };
+
 export const PEN_TYPES: PenType[] = ['ballpoint', 'fountain', 'marker', 'pencil', 'highlighter'];
 
 export function defaultPreferences(): Preferences {
@@ -231,9 +235,6 @@ function createPreferencesStore() {
 }
 
 export const preferences = createPreferencesStore();
-
-// how far the buttons can be scaled, a factor of the normal size
-export const BUTTON_SCALE = { min: 1, max: 2.5, step: 0.05 };
 
 export interface RailMetrics {
   // the width of the tool rail and the side of a button and its icon on it
