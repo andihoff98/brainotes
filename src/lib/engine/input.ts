@@ -17,9 +17,9 @@ const HOLD_PX = 4;
 // css px across, a touch this big is the side of a hand and not a finger
 const PALM_PX = 64;
 // ms after the pen lifted, a hand that lands now is still the writing hand
-const AFTER_PEN = 250;
+const AFTER_PEN = 100;
 // ms a hovering pen counts as near without a new sample, in case its leave never comes
-const HOVER_KEEP = 500;
+const HOVER_KEEP = 150;
 
 // heavy work (pdf pages, far tiles, thumbnails, saving) waits while this is true
 export function penIsDown(): boolean {

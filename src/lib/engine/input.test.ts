@@ -277,9 +277,9 @@ describe('a palm resting to write', () => {
   it('moves nothing for a touch while the pen hovers', () => {
     const { view, send } = board();
     send('pointermove', 1, 'pen', 200, 0, { buttons: 0 });
-    send('pointerdown', 2, 'touch', 100, 300);
-    send('pointerdown', 3, 'touch', 150, 310);
-    send('pointermove', 2, 'touch', 50, 320);
+    send('pointerdown', 2, 'touch', 100, 100);
+    send('pointerdown', 3, 'touch', 150, 110);
+    send('pointermove', 2, 'touch', 50, 120);
     expect(view.cam).toEqual({ x: 0, y: 0, zoom: 1 });
   });
 
@@ -305,8 +305,8 @@ describe('a palm resting to write', () => {
     send('pointerdown', 1, 'pen', 200, 0);
     send('pointerup', 1, 'pen', 210, 100);
     send('pointerleave', 1, 'pen', 210, 101);
-    send('pointerdown', 2, 'touch', 100, 300);
-    send('pointermove', 2, 'touch', 50, 310);
+    send('pointerdown', 2, 'touch', 100, 150);
+    send('pointermove', 2, 'touch', 50, 160);
     expect(view.cam.x).toBe(0);
   });
 
