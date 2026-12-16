@@ -191,3 +191,132 @@ describe('pen side button without pressure', () => {
     expect(held.eraser.calls[0]).toBe('down');
   });
 });
+
+describe('a palm resting to write', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('document', { activeElement: null, getSelection: () => null });
+    vi.stubGlobal('HTMLElement', class {});
+    vi.stubGlobal('performance', { now: () => 0 });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function board() {
+    const live = Object.assign(new EventTarget(), { setPointerCapture: () => {} });
+    const view = {
+      left: 0,
+      top: 0,
+      live,
+      tool: null as Tool | null,
+      cam: { x: 0, y: 0, zoom: 1 },
+      fitted: true,
+      settle: () => {},
+      liveNow: () => {},
+      requestLive: () => {},
+      fling: () => {},
+      setCamera(c: { x: number; y: number; zoom: number }) {
+        view.cam = { ...c };
+      }
+    };
+    const pen = recorder();
+    new Input(
+      view as unknown as CanvasView,
+      { pick: () => pen.tool, eraser: recorder().tool, button: () => null, hand: recorder().tool },
+      { fingerDraws: () => false }
+    );
+    const send = (
+      type: string,
+      id: number,
+      kind: PointerKind,
+      x: number,
+      t: number,
+      opts: { size?: number; buttons?: number } = {}
+    ) => {
+      const e = Object.assign(new Event(type), {
+        pointerId: id,
+        pointerType: kind,
+        clientX: x,
+        clientY: 10,
+        pressure: 0.5,
+        button: type === 'pointermove' ? -1 : 0,
+        buttons: opts.buttons ?? (type === 'pointerup' || type === 'pointerleave' ? 0 : 1),
+        width: opts.size ?? 20,
+        height: opts.size ?? 20,
+        shiftKey: false,
+        preventDefault: () => {}
+      });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      live.dispatchEvent(e);
+    };
+    return { view, pen, send };
+  }
+
+  it('pans with a finger when no pen is near', () => {
+    const { view, send } = board();
+    send('pointerdown', 2, 'touch', 100, 0);
+    send('pointermove', 2, 'touch', 50, 10);
+    expect(view.cam.x).toBe(50);
+  });
+
+  it('puts the page back when the pen lands while the palm still moves it', () => {
+    const { view, pen, send } = board();
+    send('pointerdown', 2, 'touch', 100, 0);
+    send('pointermove', 2, 'touch', 80, 10);
+    expect(view.cam.x).toBe(20);
+    send('pointerdown', 1, 'pen', 200, 20);
+    expect(view.cam.x).toBe(0);
+    expect(pen.calls).toEqual(['down']);
+    // the palm moving on moves nothing
+    send('pointermove', 2, 'touch', 40, 30);
+    expect(view.cam.x).toBe(0);
+  });
+
+  it('moves nothing for a touch while the pen hovers', () => {
+    const { view, send } = board();
+    send('pointermove', 1, 'pen', 200, 0, { buttons: 0 });
+    send('pointerdown', 2, 'touch', 100, 100);
+    send('pointerdown', 3, 'touch', 150, 110);
+    send('pointermove', 2, 'touch', 50, 120);
+    expect(view.cam).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it('pans again once the pen left', () => {
+    const { view, send } = board();
+    send('pointermove', 1, 'pen', 200, 0, { buttons: 0 });
+    send('pointerleave', 1, 'pen', 200, 10);
+    send('pointerdown', 2, 'touch', 100, 1000);
+    send('pointermove', 2, 'touch', 50, 1010);
+    expect(view.cam.x).toBe(50);
+  });
+
+  it('takes back what a touch moved once it grows to the size of a hand', () => {
+    const { view, send } = board();
+    send('pointerdown', 2, 'touch', 100, 0);
+    send('pointermove', 2, 'touch', 80, 10);
+    send('pointermove', 2, 'touch', 60, 20, { size: 120 });
+    expect(view.cam.x).toBe(0);
+  });
+
+  it('moves nothing for a touch right after the pen lifted', () => {
+    const { view, send } = board();
+    send('pointerdown', 1, 'pen', 200, 0);
+    send('pointerup', 1, 'pen', 210, 100);
+    send('pointerleave', 1, 'pen', 210, 101);
+    send('pointerdown', 2, 'touch', 100, 150);
+    send('pointermove', 2, 'touch', 50, 160);
+    expect(view.cam.x).toBe(0);
+  });
+
+  it('pans again a moment after the pen lifted', () => {
+    const { view, send } = board();
+    send('pointerdown', 1, 'pen', 200, 0);
+    send('pointerup', 1, 'pen', 210, 100);
+    send('pointerleave', 1, 'pen', 210, 101);
+    send('pointerdown', 2, 'touch', 100, 400);
+    send('pointermove', 2, 'touch', 50, 410);
+    expect(view.cam.x).toBe(50);
+  });
+});
