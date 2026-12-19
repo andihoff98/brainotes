@@ -74,6 +74,7 @@ export function defaultPreferences(): Preferences {
       image: true,
       snip: true,
       laser: true,
+      space: true,
       hand: true
     },
     pens: [

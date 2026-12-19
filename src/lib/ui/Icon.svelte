@@ -10,6 +10,7 @@
     snip: '<path d="M4.5 1.8v9.7h9.7"/><path d="M1.8 4.5h9.7v9.7"/>',
     laser: '<circle cx="4.5" cy="11.5" r="2.2" fill="currentColor" stroke="none"/><circle cx="8.2" cy="7.8" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.9" cy="5.1" r=".9" fill="currentColor" stroke="none"/><circle cx="13.2" cy="2.8" r=".6" fill="currentColor" stroke="none"/>',
     hand: '<path d="M5.6 8V4.3a1.1 1.1 0 0 1 2.2 0v3.1V3.3a1.1 1.1 0 0 1 2.2 0v4.1V4.7a1.1 1.1 0 0 1 2.2 0v4.8c0 2.2-1.7 4-3.9 4-2 0-3-1-4.1-2.8L3.1 9.3a1.1 1.1 0 0 1 1.7-1.4z"/>',
+    space: '<path d="M2 8h12" stroke-dasharray="2 1.6"/><path d="M8 6V1.8M6.2 3.6 8 1.8 9.8 3.6M8 10v4.2M6.2 12.4 8 14.2 9.8 12.4"/>',
     text: '<path d="M3 4.4V3h10v1.4M8 3v10M6 13h4"/>',
     line: '<path d="M3 13 13 3"/>',
     arrow: '<path d="M3 13 13 3M7 3h6v6"/>',

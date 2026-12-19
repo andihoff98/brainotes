@@ -55,6 +55,8 @@
       <span class="hint">drag a box over the reference page, the clip lands in your notes</span>
     {:else if $activeTool === 'laser'}
       <span class="hint">a red line that stays while you draw and fades 1 second after you lift, nothing is kept</span>
+    {:else if $activeTool === 'space'}
+      <span class="hint">touch a page and drag down to make room, or up to close a gap, everything below that point moves</span>
     {:else}
       <span class="hint">drag to move around, or hold space with any tool</span>
     {/if}

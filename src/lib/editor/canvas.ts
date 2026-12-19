@@ -15,6 +15,7 @@ import { LaserTool } from '$lib/engine/tools/laser';
 import { PenTool } from '$lib/engine/tools/pen';
 import { SelectTool } from '$lib/engine/tools/select';
 import { ShapeTool } from '$lib/engine/tools/shape';
+import { SpaceTool } from '$lib/engine/tools/space';
 import { TextTool } from '$lib/engine/tools/text';
 import type { Sample, Tool } from '$lib/engine/tools/tool';
 import type { Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
@@ -348,6 +349,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
   const hand = new HandTool(v);
   const shape = new ShapeTool(v, shapeSettings);
   const laser = new LaserTool(v, () => prefs.smoothing);
+  const space = new SpaceTool(v);
   const picker = imageTool(v);
   const words = new TextTool(v, textSettings, textAt);
   const sel = new SelectTool(v, {
@@ -366,6 +368,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
     text: words,
     image: picker,
     laser,
+    space,
     hand
   };
   const input = new Input(
