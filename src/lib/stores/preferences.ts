@@ -41,6 +41,8 @@ export interface Preferences {
   // options of a tool, like the color and size of the pen, bigger is easier to hit on a tablet
   railScale: number;
   optionsScale: number;
+  // css pixels of free space around the pages, so the hand has room next to the page edge
+  pageMargin: number;
   // a small box on the canvas with what the pen and the browser report
   penDiagnostics: boolean;
   // a socket to the brainbridge server on this machine, off unless asked for
@@ -55,6 +57,9 @@ const STORAGE_KEY = 'brainotes-preferences';
 // how far the buttons can be scaled, a factor of the normal size. up here: the store
 // below reads the saved preferences while this module loads, and they are clamped to it
 export const BUTTON_SCALE = { min: 1, max: 2.5, step: 0.05 };
+
+// css pixels of room around the pages, the view clamps to the same range
+export const PAGE_MARGIN = { min: 24, max: 400, step: 8 };
 
 export const PEN_TYPES: PenType[] = ['ballpoint', 'fountain', 'marker', 'pencil', 'highlighter'];
 
@@ -94,6 +99,7 @@ export function defaultPreferences(): Preferences {
     inkTrail: true,
     railScale: 1,
     optionsScale: 1,
+    pageMargin: PAGE_MARGIN.min,
     penDiagnostics: false,
     bridge: false,
     bridgePort: 7332,
@@ -186,6 +192,7 @@ export function mergePreferences(stored: unknown): Preferences {
   merged.smoothing = clamp(merged.smoothing, 0, 1);
   merged.railScale = clamp(merged.railScale, BUTTON_SCALE.min, BUTTON_SCALE.max);
   merged.optionsScale = clamp(merged.optionsScale, BUTTON_SCALE.min, BUTTON_SCALE.max);
+  merged.pageMargin = clamp(merged.pageMargin, PAGE_MARGIN.min, PAGE_MARGIN.max);
   if (!Number.isInteger(merged.bridgePort) || merged.bridgePort < 1 || merged.bridgePort > 65535) {
     merged.bridgePort = defaults.bridgePort;
   }

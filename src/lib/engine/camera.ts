@@ -15,8 +15,9 @@ export interface Rect {
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 8;
 export const PAGE_GAP = 24;
-// css pixels kept free around the pages
+// css pixels kept free around the pages, the preferences can make it wider
 export const MARGIN = 24;
+export const MAX_MARGIN = 400;
 
 const ZOOM_STEPS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
 
@@ -77,8 +78,8 @@ export function fitWidthZoom(contentW: number, viewW: number): number {
 }
 
 // centred while the pages fit, else no further than the margin past their edges
-export function clampCamera(cam: Camera, content: Rect, viewW: number, viewH: number): Camera {
-  const m = MARGIN / cam.zoom;
+export function clampCamera(cam: Camera, content: Rect, viewW: number, viewH: number, margin = MARGIN): Camera {
+  const m = margin / cam.zoom;
   const w = viewW / cam.zoom;
   const h = viewH / cam.zoom;
   let { x, y } = cam;

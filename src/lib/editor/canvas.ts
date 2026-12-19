@@ -340,7 +340,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
     near: (first, last) => session?.loader.near(first, last),
     camera: () => text?.place(),
     failed: (err) => addToast(`Drawing the page failed: ${err instanceof Error ? err.message : String(err)}`, 'error', 0)
-  });
+  }, prefs.pageMargin);
   view = v;
   pointerType = '';
 
@@ -416,7 +416,8 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
       input.toolChanged();
       if (t === 'image') actions.insertImage();
     }),
-    toolOptions.subscribe((o) => (options = o))
+    toolOptions.subscribe((o) => (options = o)),
+    preferences.subscribe((p) => v.setMargin(p.pageMargin))
   ];
 
   return () => {
