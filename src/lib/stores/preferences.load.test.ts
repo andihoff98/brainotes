@@ -39,4 +39,20 @@ describe('preferences store', () => {
     const second = await import('./preferences');
     expect(get(second.preferences).railScale).toBe(1.5);
   });
+
+  it('keeps the page margin over a reload, within its range', async () => {
+    const saved: Record<string, string> = {};
+    stubStorage(saved);
+    const first = await import('./preferences');
+    first.setPreference('pageMargin', 320);
+    expect(JSON.parse(saved[KEY]).pageMargin).toBe(320);
+    vi.resetModules();
+    const second = await import('./preferences');
+    expect(get(second.preferences).pageMargin).toBe(320);
+
+    saved[KEY] = JSON.stringify({ pageMargin: 9000 });
+    vi.resetModules();
+    const third = await import('./preferences');
+    expect(get(third.preferences).pageMargin).toBe(400);
+  });
 });

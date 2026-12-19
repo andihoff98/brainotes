@@ -1,4 +1,4 @@
-export type ToolId = 'select' | 'pen' | 'highlighter' | 'eraser' | 'shape' | 'text' | 'image' | 'snip' | 'laser' | 'hand';
+export type ToolId = 'select' | 'pen' | 'highlighter' | 'eraser' | 'shape' | 'text' | 'image' | 'snip' | 'laser' | 'space' | 'hand';
 
 export interface Tool {
   id: ToolId;
@@ -21,6 +21,7 @@ export const tools: Tool[] = [
   { id: 'image', label: 'Image', shortcut: 'I', cursor: 'copy', icon: 'image' },
   { id: 'snip', label: 'Snip', shortcut: 'X', cursor: 'crosshair', icon: 'snip' },
   { id: 'laser', label: 'Laser', shortcut: 'L', cursor: 'crosshair', icon: 'laser' },
+  { id: 'space', label: 'Insert space', shortcut: 'M', cursor: 'row-resize', icon: 'space' },
   { id: 'hand', label: 'Hand', shortcut: 'G', cursor: 'grab', icon: 'hand' }
 ];
 

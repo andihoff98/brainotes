@@ -54,6 +54,11 @@ describe('camera', () => {
     expect(zoom * 595 + MARGIN * 2).toBeCloseTo(1000);
   });
 
+  it('lets the view scroll as far past the pages as a wider margin asks', () => {
+    const top = clampCamera({ x: 0, y: -5000, zoom: 2 }, contentRect(layoutPages([{ w: 595, h: 842 }])), 1000, 800, 100);
+    expect(top.y).toBe(-50);
+  });
+
   it('snaps the camera onto device pixels', () => {
     const snapped = snapCamera({ x: 10.123, y: 5.777, zoom: 1.5 }, 2);
     expect(snapped.x * 3).toBeCloseTo(Math.round(snapped.x * 3), 9);

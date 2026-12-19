@@ -7,7 +7,7 @@
   import { connectBridge, disconnectBridge, setBridgePort } from '$lib/bridge/connection';
   import { bridge } from '$lib/bridge/state';
   import { PDF_LAYOUTS } from '$lib/pdf/layout';
-  import { BUTTON_SCALE, preferences, setPreference, type Preferences } from '$lib/stores/preferences';
+  import { BUTTON_SCALE, PAGE_MARGIN, preferences, setPreference, type Preferences } from '$lib/stores/preferences';
 
   const workspaces = [
     { value: 'notes', label: 'Notes' },
@@ -67,6 +67,23 @@
     onchange={(v) => setPreference('optionsScale', v)} />
 </Field>
 <p class="help">Scales the bar above the page with the options of a tool, like the color and size of the pen.</p>
+
+<h3 class="section">Pages</h3>
+<Field label="Margin">
+  <Slider
+    value={$preferences.pageMargin}
+    min={PAGE_MARGIN.min}
+    max={PAGE_MARGIN.max}
+    step={PAGE_MARGIN.step}
+    precision={0}
+    unit=" px"
+    label="Free space around the pages"
+    onchange={(v) => setPreference('pageMargin', v)} />
+</Field>
+<p class="help">
+  How far you can move the view past the edges of the pages. Fit to width still fills the screen with the page, a wider margin lets you
+  pull the page edge away from the edge of a tablet, so your hand has room to rest while you write at the border of the page.
+</p>
 
 <h3 class="section">PDFs</h3>
 <Field label="Dropped PDF">

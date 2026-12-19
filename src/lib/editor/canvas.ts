@@ -15,6 +15,7 @@ import { LaserTool } from '$lib/engine/tools/laser';
 import { PenTool } from '$lib/engine/tools/pen';
 import { SelectTool } from '$lib/engine/tools/select';
 import { ShapeTool } from '$lib/engine/tools/shape';
+import { SpaceTool } from '$lib/engine/tools/space';
 import { TextTool } from '$lib/engine/tools/text';
 import type { Sample, Tool } from '$lib/engine/tools/tool';
 import type { Notebook, PageMeta, ShapeKind, TextItem } from '$lib/engine/types';
@@ -339,7 +340,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
     near: (first, last) => session?.loader.near(first, last),
     camera: () => text?.place(),
     failed: (err) => addToast(`Drawing the page failed: ${err instanceof Error ? err.message : String(err)}`, 'error', 0)
-  });
+  }, prefs.pageMargin);
   view = v;
   pointerType = '';
 
@@ -348,6 +349,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
   const hand = new HandTool(v);
   const shape = new ShapeTool(v, shapeSettings);
   const laser = new LaserTool(v, () => prefs.smoothing);
+  const space = new SpaceTool(v);
   const picker = imageTool(v);
   const words = new TextTool(v, textSettings, textAt);
   const sel = new SelectTool(v, {
@@ -366,6 +368,7 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
     text: words,
     image: picker,
     laser,
+    space,
     hand
   };
   const input = new Input(
@@ -413,7 +416,8 @@ export function mountCanvas(host: HTMLElement, onscroll: (start: number, size: n
       input.toolChanged();
       if (t === 'image') actions.insertImage();
     }),
-    toolOptions.subscribe((o) => (options = o))
+    toolOptions.subscribe((o) => (options = o)),
+    preferences.subscribe((p) => v.setMargin(p.pageMargin))
   ];
 
   return () => {

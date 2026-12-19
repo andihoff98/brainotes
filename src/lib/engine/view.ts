@@ -5,6 +5,7 @@ import {
   fitWidthZoom,
   layoutPages,
   MARGIN,
+  MAX_MARGIN,
   nearestPage,
   pageAt,
   snapCamera,
@@ -153,6 +154,8 @@ export class CanvasView {
   private zoomTimer: ReturnType<typeof setTimeout> | null = null;
   // a paper notebook keeps fitting its width until someone zooms
   fitted = true;
+  // css pixels free around the pages, room for the hand next to the page edge on a tablet
+  private margin = MARGIN;
   // the board on show is followed by id, so deleting another one keeps it
   private boardId = '';
   private cameras = new Map<string, Camera>();
@@ -187,8 +190,10 @@ export class CanvasView {
     host: HTMLElement,
     doc: Doc,
     history: History,
-    private hooks: ViewHooks = {}
+    private hooks: ViewHooks = {},
+    margin = MARGIN
   ) {
+    this.margin = Math.max(0, Math.min(MAX_MARGIN, margin));
     this.host = host;
     this.doc = doc;
     this.history = history;
@@ -335,7 +340,7 @@ export class CanvasView {
   }
 
   setCamera(next: Camera) {
-    if (!this.isBoard) next = clampCamera(next, this.content, this.width, this.height);
+    if (!this.isBoard) next = clampCamera(next, this.content, this.width, this.height, this.margin);
     next = snapCamera(next, this.dpr);
     const cam = this.cam;
     if (next.x === cam.x && next.y === cam.y && next.zoom === cam.zoom) return;
@@ -352,6 +357,19 @@ export class CanvasView {
     if (this.tool) this.liveDirty = true;
     this.requestFrame();
     this.hooks.camera?.();
+  }
+
+  // only the room to scroll past the page edges changes, fit to width still fits the page
+  setMargin(px: number) {
+    const next = Math.max(0, Math.min(MAX_MARGIN, px));
+    if (next === this.margin) return;
+    this.margin = next;
+    this.setCamera(this.cam);
+  }
+
+  // x of a camera at this zoom with the pages in the middle of the view
+  private centreX(zoom: number): number {
+    return this.content.x + this.content.w / 2 - this.width / 2 / zoom;
   }
 
   panBy(dx: number, dy: number) {
@@ -436,7 +454,7 @@ export class CanvasView {
     const zoom = fitWidthZoom(this.content.w, this.width);
     const mid = this.cam.y + this.height / 2 / this.cam.zoom;
     this.fitted = true;
-    this.setCamera({ x: this.cam.x, y: keepTop ? this.cam.y : mid - this.height / 2 / zoom, zoom });
+    this.setCamera({ x: this.centreX(zoom), y: keepTop ? this.cam.y : mid - this.height / 2 / zoom, zoom });
   }
 
   private home() {
@@ -446,7 +464,7 @@ export class CanvasView {
     }
     const zoom = fitWidthZoom(this.content.w, this.width);
     this.fitted = true;
-    this.setCamera({ x: 0, y: this.content.y - MARGIN / zoom, zoom });
+    this.setCamera({ x: this.centreX(zoom), y: this.content.y - MARGIN / zoom, zoom });
     // nothing old to stretch yet, so pdf pages are drawn sharp right away
     this.pdfWait = false;
   }
@@ -488,7 +506,7 @@ export class CanvasView {
   scrollTo(fraction: number) {
     if (this.isBoard) return;
     this.halt();
-    const m = MARGIN / this.cam.zoom;
+    const m = this.margin / this.cam.zoom;
     const total = this.content.h + m * 2;
     this.setCamera({ x: this.cam.x, y: this.content.y - m + fraction * total, zoom: this.cam.zoom });
   }
@@ -1108,7 +1126,7 @@ export class CanvasView {
     let start = 0;
     let size = 1;
     if (!this.isBoard) {
-      const m = MARGIN / this.cam.zoom;
+      const m = this.margin / this.cam.zoom;
       const total = this.content.h + m * 2;
       size = Math.min(1, this.height / this.cam.zoom / total);
       start = size >= 1 ? 0 : (this.cam.y - (this.content.y - m)) / total;

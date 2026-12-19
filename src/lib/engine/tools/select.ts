@@ -4,7 +4,8 @@ import type { DocChange, PageData, Placed } from '../doc';
 import type { Op } from '../history';
 import { itemAt, lassoHits } from '../hit';
 import { penIsDown } from '../input';
-import { drawImageItem, drawItem, HIGHLIGHTER_ALPHA, isDark, isMarker } from '../render';
+import { isDark } from '../render';
+import { makeSprite, spriteScale, type Sprite } from '../sprite';
 import { moveBy, recolorItem, transformItem, type Change } from '../transform';
 import type { Box, ImageItem, ImageSource, Item, TextItem } from '../types';
 import type { CanvasView } from '../view';
@@ -18,8 +19,6 @@ const HANDLE_HIT = 10;
 const CLICK = 4;
 const PICK = 6;
 const DOUBLE = 400;
-// the biggest picture of the selection that is moved around while dragging
-const SPRITE_PIXELS = 16_000_000;
 // ms after a selection is made before its picture is drawn ahead of a drag
 const PREPARE = 80;
 // css pixels of the badge that leads a clip back to its pdf page
@@ -35,14 +34,6 @@ export interface SelectHooks {
   editText?: (index: number, item: TextItem) => void;
   // the badge of a clip was clicked
   source?: (source: ImageSource) => void;
-}
-
-interface Sprite {
-  canvas: OffscreenCanvas;
-  // device pixels of the sprite per page unit, and the page point at its corner
-  scale: number;
-  x: number;
-  y: number;
 }
 
 function placesOf(page: PageData, items: Item[]): Placed[] {
@@ -468,50 +459,17 @@ export class SelectTool implements Tool {
     this.prepared = sprite;
   };
 
-  // device pixels per page unit of the sprite, smaller for a big selection
   private spriteScale(): number {
     const box = this.box();
-    if (!box) return 1;
-    const w = Math.max(box.maxX - box.minX, 1);
-    const h = Math.max(box.maxY - box.minY, 1);
-    let scale = this.view.cam.zoom * this.view.dpr;
-    if (w * h * scale * scale > SPRITE_PIXELS) scale = Math.sqrt(SPRITE_PIXELS / (w * h));
-    return Math.min(scale, 8192 / Math.max(w, h));
+    return box ? spriteScale(box, this.view.cam.zoom * this.view.dpr) : 1;
   }
 
-  // the selection drawn once into a picture, so a drag only moves that picture
   private makeSprite(): Sprite | null {
     const box = this.box();
     const index = this.index;
-    if (!box || index < 0 || typeof OffscreenCanvas === 'undefined') return null;
-    const w = box.maxX - box.minX;
-    const h = box.maxY - box.minY;
-    const scale = this.spriteScale();
-    const canvas = new OffscreenCanvas(Math.max(1, Math.ceil(w * scale) + 2), Math.max(1, Math.ceil(h * scale) + 2));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    const x = box.minX - 1 / scale;
-    const y = box.minY - 1 / scale;
+    if (!box || index < 0) return null;
     const dark = isDark(this.view.doc.pageAt(index).meta.paper);
-    ctx.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
-    for (const item of this.items) if (item.type === 'image') drawImageItem(ctx, item, dark);
-    const marks = this.items.filter(isMarker);
-    if (marks.length > 0) {
-      const layer = new OffscreenCanvas(canvas.width, canvas.height).getContext('2d');
-      if (layer) {
-        layer.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
-        for (const item of marks) drawItem(layer, item, dark, scale);
-        ctx.save();
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = HIGHLIGHTER_ALPHA;
-        ctx.drawImage(layer.canvas, 0, 0);
-        ctx.restore();
-      }
-    }
-    for (const item of this.items) {
-      if (item.type !== 'image' && !isMarker(item)) drawItem(ctx, item, dark, scale);
-    }
-    return { canvas, scale, x, y };
+    return makeSprite(this.items, box, dark, this.spriteScale());
   }
 
   drawLive(ctx: CanvasRenderingContext2D): Box | null {
